@@ -1,0 +1,11 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Dashboard · ProSub</title><link rel=stylesheet href=style.css><script src=app.js defer></script>
+<main><h1>Dashboard</h1><p class=mu>Translate subtitles with your own Gemini key. Everything stays in this browser.</p>
+<div class=grid id=st></div>
+<div class=card><h2>Quick actions</h2><a class=btn href=translate.html>Translate a subtitle</a> <a class="btn ghost" href=history.html>Projects</a> <a class="btn ghost" href=settings.html>API key</a></div>
+<div class=card><h2>Recent projects</h2><div id=rc></div></div>
+<div class=card><h2>Supported formats</h2><span class=chip>SRT</span><span class=chip>VTT</span><span class=chip>ASS</span><span class=chip>SSA</span><span class=chip>TXT</span></div></main>
+<script>
+function init(){const p=PS.projects,lines=p.reduce((a,x)=>a+x.tr.filter(Boolean).length,0),ok=localStorage.ps_ok,k=PS.key;
+$('#st').innerHTML=[[p.length,'Projects'],[lines,'Lines translated'],[k?(ok?'Connected':'Key set'):'No key','API status'],[PS.set.model,'Model']].map(a=>`<div class=card><b>${esc(String(a[0]))}</b><span>${a[1]}</span></div>`).join('');
+$('#rc').innerHTML=p.slice(0,4).map(x=>{const d=x.tr.filter(Boolean).length,t=x.cues.length;return`<div class=pr><div>${esc(x.name)}<div class=bar><i style="width:${d/t*100}%"></i></div></div><span class=mu>${d}/${t}</span><a class="btn ghost" href="translate.html?p=${x.id}">${d<t?'Continue':'Open'}</a></div>`}).join('')||'<p class=mu>No projects yet. Upload a subtitle to begin.</p>'}
+</script></html>

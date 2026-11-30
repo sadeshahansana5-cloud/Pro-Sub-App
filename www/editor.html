@@ -1,0 +1,24 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Editor · ProSub</title><link rel=stylesheet href=style.css><script src=app.js defer></script>
+<main><h1>Subtitle editor</h1><p class=mu id=nm>No project yet. Translate a file first, or open one from Projects.</p>
+<div id=w hidden><div class="card opts"><div><label>Find</label><input id=fi></div><div><label>Replace with</label><input id=re></div><div><label>Show</label><select id=fl><option value=all>All lines<option value=bad>Problems only<option value=mod>Edited only</select></div></div>
+<div class=row2 style="margin:0 0 14px"><button id=rp class=ghost>Replace all</button><button id=un class=ghost>Undo</button><button id=rd class=ghost>Redo</button><button id=sa class=ghost>Save</button><button id=dl>Download</button><span id=sv class=mu style="align-self:center"></span></div>
+<div class=hd><span>Original (timing is locked)</span><span>Translation</span></div><div class=list id=ls style="max-height:none"></div></div></main>
+<script>
+let P,tr,orig,id,name,tm=[],U=[],R=[],last=0,tmr;
+const sec=s=>{const m=s.match(/(?:(\d+):)?(\d+):(\d+)[.,](\d+)/);return m?(+(m[1]||0))*3600+m[2]*60+ +m[3]+ +('0.'+m[4]):0};
+const span=c=>{if(c.pre){const f=c.pre.split(',');return[sec(f[1]),sec(f[2])]}const m=(c.h||'').match(/(\S+)\s*-->\s*(\S+)/);return m?[sec(m[1]),sec(m[2])]:[0,0]};
+function bad(i){const t=tr[i],c=P.cues[i],p=[],[s,e]=tm[i];if(!t)p.push('Not translated');else{const q=QA(t,P.target);if(q)p.push(q);if(t.trim()==c.t.trim())p.push('Same as original');if(e>s&&t.replace(/\\N|\n|\{[^}]*\}/g,'').length/(e-s)>21)p.push('Reads too fast (over 21 characters per second)')}if(tm[i+1]&&e>tm[i+1][0]+.01)p.push('Overlaps the next line');return p}
+function init(){const q=new URLSearchParams(location.search).get('p'),x=PS.projects.find(p=>p.id==q)||PS.projects[0];if(!x)return;
+P=x;tr=[...x.tr];orig=[...x.tr];id=x.id;name=x.name;tm=P.cues.map(span);$('#nm').textContent=name+' · '+P.cues.length+' lines';$('#w').hidden=0;draw();
+$('#fi').oninput=$('#fl').onchange=draw;$('#ls').oninput=e=>{const i=+e.target.dataset.i;snap();tr[i]=e.target.value;mark(i);sv()};
+$('#rp').onclick=()=>{const f=$('#fi').value;if(!f)return toast('Type the text to find first','err');const r=new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi');let n=0;snap(1);tr=tr.map(t=>t&&r.test(t)?(n++,t.replace(r,()=>$('#re').value)):t);toast(n+' lines changed',n?'ok':'');draw();sv()};
+$('#un').onclick=()=>{if(!U.length)return;R.push([...tr]);tr=U.pop();draw();sv()};$('#rd').onclick=()=>{if(!R.length)return;U.push([...tr]);tr=R.pop();draw();sv()};
+$('#sa').onclick=save;$('#dl').onclick=()=>download(name.replace(/\.[^.]+$/,'')+'.'+P.target.slice(0,2).toLowerCase()+'.'+P.fmt,buildSub(P,tr,0,1));
+document.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key=='s'){e.preventDefault();save()}}}
+function snap(f){if(f||Date.now()-last>800){U.push([...tr]);if(U.length>60)U.shift();R=[]}last=Date.now()}
+function save(){PS.saveProj({...P,id,name,tr,updated:Date.now()});$('#sv').textContent='Saved '+new Date().toLocaleTimeString()}
+function sv(){clearTimeout(tmr);$('#sv').textContent='Saving…';tmr=setTimeout(save,900)}
+function mark(i){const r=$('#e'+i),b=bad(i);r.className='row'+(b.length?' fail':'')+(tr[i]!=orig[i]?' mod':'');r.querySelector('.er').textContent=b.join(' · ')}
+function draw(){const f=$('#fi').value.toLowerCase(),m=$('#fl').value;$('#ls').innerHTML=P.cues.map((c,i)=>{const b=bad(i);if(m=='bad'&&!b.length||m=='mod'&&tr[i]==orig[i]||f&&!(c.t+(tr[i]||'')).toLowerCase().includes(f))return'';
+return`<div class="row${b.length?' fail':''}${tr[i]!=orig[i]?' mod':''}" id=e${i}><b>${i+1}</b><div><p class=mu style="font-size:12px">${tm[i][0].toFixed(2)}s → ${tm[i][1].toFixed(2)}s</p><p>${fx(c.t)}</p></div><div><textarea rows=2 data-i=${i}>${esc(tr[i]||'')}</textarea><p class=er style="font-size:12px">${b.join(' · ')}</p></div></div>`}).join('')||'<p class=mu style="padding:20px">No lines match.</p>'}
+</script></html>

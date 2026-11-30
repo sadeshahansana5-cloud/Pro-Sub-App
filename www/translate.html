@@ -1,1 +1,99 @@
-
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Translate · ProSub</title><link rel=stylesheet href=style.css><script src=lexicon.js defer></script><script src=app.js defer></script>
+<main><h1>Translate</h1><p class=mu>Upload a subtitle. The translation fills in beside each line as Gemini returns it.</p>
+<label class=drop id=dz><input type=file id=f accept=".srt,.vtt,.ass,.ssa,.txt" hidden><b>Drop a subtitle file or tap to choose</b><span>SRT · VTT · ASS · SSA · TXT</span></label>
+<div id=wk hidden>
+<div class=card id=info></div><div class=card><label>Original English file (optional). Add it when your file is already partly translated: translated lines are kept, the English is attached for checking.</label><input type=file id=of accept=".srt,.vtt,.ass,.ssa,.txt"></div>
+<div class="card opts"><div><label>Target language</label><select id=tg></select></div><div><label>Mode</label><select id=md></select></div><div><label>Engine</label><select id=en><option value=plus>Spoken+ (translate, then polish)<option value=fast>Fast (one pass)</select></div><div><label>Lines per request</label><input id=bs type=number min=4 max=40></div><div style="grid-column:1/-1"><label>Custom instructions</label><input id=nt></div></div>
+<div class=card><div style="display:flex;justify-content:space-between;align-items:end;margin-bottom:10px"><span class=pct id=pc>0%</span><span id=status class=mu></span></div><div class=bar id=br><i id=bi></i></div>
+<div class=sts id=sts></div><div class=row2><button id=go>Start translating</button><button id=pa class=ghost hidden>Pause</button><button id=ca class=bad hidden>Cancel</button><button id=rt class=ghost hidden>Retry failed</button><button id=pp class=ghost hidden>Polish all lines</button></div><p id=lg class=mu style="margin-top:10px;font-size:13px"></p></div>
+<div class=hd><span>Original</span><span id=th></span></div><div class=list id=ls></div>
+<div class=card style="margin-top:16px"><label style="display:flex;gap:8px;align-items:center"><input type=checkbox id=du style="width:auto"> Dual-language export (translation on top, original below)</label><label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type=checkbox id=st checked style="width:auto"> Player colours for sound effects, music and speaker names (SRT/VTT/ASS tags that show in VLC, MX Player, mpv and web players)</label><div class=row2><button id=dl class=ghost>Download translated</button><a class="btn ghost" id=ed href=editor.html>Edit lines</a></div><p class=mu id=dn style="margin-top:8px;font-size:13px"></p></div>
+</div></main>
+<script>
+const LPH=`<div id=lp hidden><div class=lpc><div class=lph><b id=lpt></b><button id=lpm class=ghost>Hide</button></div><div class=pct id=lpp>0%</div><div class=bar><i id=lpb></i></div><div class=sts id=lps></div><div id=lpf></div><div class=row2><button id=lpz class=ghost>Pause</button><button id=lpx class=bad>Stop</button></div></div></div><button id=lpill class=lpill hidden>0%</button>`;
+function lp(on,title){on?WL.on():WL.off();$('#lpf').innerHTML='';if(on){$('#lpt').textContent=title;$('#lp').hidden=0;$('#lpill').hidden=1}else{$('#lp').hidden=1;$('#lpill').hidden=1}}
+function lpUpdate(d,n,el,sp,rem){const p=n?Math.round(d/n*100):0;$('#lpp').textContent=p+'%';$('#lpb').style.width=p+'%';$('#lpill').textContent=p+'%';$('#lpz').textContent=S.pause?'Resume':'Pause';
+ $('#lps').innerHTML=[[d,'Done'],[rem,'Left'],[S.cur,'Batch'],[mmss(el),'Elapsed'],[sp&&S.run?mmss(rem/sp):'–','Time left'],S.mode=='polish'?[S.pchg,'Changed']:[sp?sp.toFixed(1)+'/s':'–','Speed']].map(a=>`<div><b>${a[0]}</b><span>${a[1]}</span></div>`).join('')}
+function feed(ids,pol){$('#lpf').innerHTML=ids.slice(0,5).map(i=>`<div class=lfr id=f${i}><p>${fx(S.P.cues[i].t)}</p>${pol?`<p class=old>${fx(S.tr[i]||'')}</p>`:''}<p class=si></p></div>`).join('')}
+let S={P:null,tr:[],run:0,pause:0,cancel:0,name:'',id:'',fail:new Set,sess:0,ts:0,cur:'–',tot:0};
+const mmss=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function init(){const s=PS.set;fill('#tg',PS.langs,s.target);fill('#md',PS.modes,s.mode);$('#bs').value=s.batch;$('#nt').value=s.notes;
+const f=$('#f'),dz=$('#dz');f.onchange=()=>f.files[0]&&load(f.files[0]);dz.ondragleave=()=>dz.classList.remove('over');
+dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');e.dataTransfer.files[0]&&load(e.dataTransfer.files[0])};
+const p=new URLSearchParams(location.search).get('p'),x=p&&PS.projects.find(q=>q.id==p);if(x){S.P=x;S.tr=x.tr;S.name=x.name;S.id=x.id;$('#tg').value=x.target;show(x.enc||'UTF-8')}
+document.body.insertAdjacentHTML('beforeend',LPH);$('#lpm').onclick=()=>{$('#lp').hidden=1;$('#lpill').hidden=!S.run};$('#lpill').onclick=()=>{$('#lp').hidden=0;$('#lpill').hidden=1};$('#lpz').onclick=()=>$('#pa').click();$('#lpx').onclick=()=>$('#ca').click();
+$('#of').onchange=pair;$('#go').onclick=run;$('#pp').onclick=polishAll;$('#en').value=s.engine||'plus';$('#rt').onclick=run;$('#pa').onclick=()=>{S.pause=!S.pause;$('#pa').textContent=S.pause?'Resume':'Pause';stat()};$('#ca').onclick=()=>{S.cancel=1;S.pause=0};
+$('#dl').onclick=()=>{const n=S.name.replace(/\.[^.]+$/,'');download(n+'.'+$('#tg').value.slice(0,2).toLowerCase()+'.'+S.P.fmt,buildSub(S.P,S.tr,$('#du').checked,$('#st').checked))}}
+/* lines already written in Sinhala are kept, so a partly translated file simply continues */
+function pre(P){if($('#tg').value!='Sinhala')return;P.cues.forEach((c,i)=>{if(/[\u0D80-\u0DFF]/.test(c.t.replace(/<[^>]*>|\{[^}]*\}/g,'')))S.tr[i]=c.t});const n=S.tr.filter(Boolean).length;if(n)toast(n+' lines are already in Sinhala and were kept','ok')}
+async function pair(e){const f=e.target.files[0];if(!f||!S.P)return toast('Choose the subtitle file first','err');const Q=parseSub(await f.text(),f.name);if(Q.cues.length!=S.P.cues.length)return toast(`The two files have different line counts (${Q.cues.length} and ${S.P.cues.length}), so they cannot be matched`,'err');
+ let n=0;S.P.cues.forEach((c,i)=>{if(S.tr[i]){c.t=Q.cues[i].t;n++}});save();show('UTF-8');toast(n+' English originals attached to the translated lines','ok')}
+async function load(file){const buf=await file.arrayBuffer();let t,enc='UTF-8';try{t=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch{t=new TextDecoder('windows-1252').decode(buf);enc='Windows-1252 (not UTF-8)'}
+const P=parseSub(t,file.name);if(!['srt','vtt','ass','ssa','txt'].includes(P.fmt)||!P.cues.length)return toast('No subtitle lines found. Check that this is an SRT, VTT, ASS, SSA or TXT file.','err');
+S={P,tr:[],run:0,pause:0,cancel:0,name:file.name,id:Date.now().toString(36),fail:new Set,sess:0,ts:0,cur:'–',tot:0,size:file.size};S.P.size=file.size;pre(P);show(enc)}
+function show(enc){const P=S.P;$('#wk').hidden=0;$('#ed').href='editor.html?p='+S.id;$('#dz').hidden=1;$('#info').innerHTML=`<b>${esc(S.name)}</b><div class=mu>${P.fmt.toUpperCase()} · ${P.cues.length} lines · ${((P.size||0)/1024).toFixed(1)} KB · ${enc}</div>`;
+$('#ls').innerHTML=P.cues.map((c,i)=>`<div class="row${S.tr[i]?' done':''}" id=r${i}><b>${i+1}</b><p>${fx(c.t)}</p><p class=si>${S.tr[i]?fx(S.tr[i]):''}</p></div>`).join('');$('#th').textContent=$('#tg').value;$('#tg').onchange=()=>$('#th').textContent=$('#tg').value;stat()}
+function stat(){const pm=S.mode=='polish',n=pm?S.ptot:S.P.cues.length,d=pm?S.pdone:S.tr.filter(Boolean).length,f=S.fail.size,rem=n-d,el=S.ts?(Date.now()-S.ts)/1000:0,sp=S.sess&&el?S.sess/el:0;
+$('#pc').textContent=Math.round(d/n*100)+'%';if(S.run&&$('#lp'))lpUpdate(d,n,el,sp,rem);$('#bi').style.width=d/n*100+'%';$('#br').classList.toggle('run',S.run&&!S.pause);
+$('#status').innerHTML=S.run?(S.pause?'Paused':(pm?'Polishing…':'Translating…')):d==n&&!f?'<span class=ok>Complete</span>':f?`<span class=er>${f} lines failed</span>`:d?'Stopped':'Ready';
+$('#sts').innerHTML=[[d,'Done'],[rem,'Remaining'],[mmss(el),'Elapsed'],[sp&&S.run?mmss(rem/sp):'–','Time left'],[sp?sp.toFixed(1)+'/s':'–','Speed'],[S.cur,'Batch'],[f,'Failed']].map(a=>`<div><b>${a[0]}</b><span>${a[1]}</span></div>`).join('');
+$('#go').hidden=S.run||d>0&&d<n&&!f?true:S.run;$('#go').textContent='Start translating';$('#pa').hidden=!S.run;$('#ca').hidden=!S.run;$('#rt').hidden=S.run||!(d>0&&d<n);$('#rt').textContent=f?'Retry failed':'Resume';
+$('#pp').hidden=S.run||!d;$('#dl').disabled=!d;$('#dn').textContent=!pm&&d&&d<n?`${rem} lines are not translated yet and will keep the original text in the download.`:''}
+function type(el,t){el.textContent='';el.classList.add('fill');let k=0;const st=Math.max(1,Math.ceil(t.length/24)),iv=setInterval(()=>{k+=st;el.textContent=t.slice(0,k);if(k>=t.length){clearInterval(iv);el.classList.remove('fill');el.innerHTML=fx(t)}},24)}
+function put(i,t,old){S.tr[i]=t;const ch=old!==undefined&&old!==t;$('#r'+i).className='row done'+(ch?' chg':'');type($('#r'+i+' .si'),t);const f=$('#f'+i+' .si');if(f){type(f,t);f.parentNode.classList.toggle('same',old!==undefined&&!ch)}}
+function save(){$('#ed').href='editor.html?p='+S.id;PS.saveProj({...S.P,id:S.id,name:S.name,tr:S.tr,target:$('#tg').value,updated:Date.now()})}
+async function run(){try{await go()}catch(e){S.run=0;S.mode='';lp(0);stat();$('#lg').innerHTML=`<span class=er>Error: ${esc(e.message||String(e))}</span>`;toast('Error: '+(e.message||e),'err')}}
+const cfg=()=>({...PS.set,target:$('#tg').value,mode:$('#md').value,notes:$('#nt').value,engine:$('#en').value});
+async function getModels(s){const m=[s.model];try{let ms=J('ps_models',[]);if(!ms.length){ms=await listModels();localStorage.setItem('ps_models',JSON.stringify(ms))}m.push(...ms.filter(x=>x!=s.model&&/flash/.test(x)&&!/tts|image|live|audio|embed|thinking/.test(x)).sort((x,y)=>/lite/.test(y)-/lite/.test(x)))}catch{}return m}
+/* one API call with rate-limit waiting, model fallback and retries; returns null when we must stop */
+function mkCall(models){const c={mi:0,stop:'',async run(f,s){let a=0;while(!S.cancel){try{return await f({...s,model:models[c.mi]})}catch(e){a++;const m=e.message||'',h=/retry in (?:(\d+)h)?(?:(\d+)m)?([\d.]+)s/i.exec(m),w=h?(+h[1]||0)*3600+(+h[2]||0)*60+ +h[3]:30;
+ if(e.code==429){if(/per ?day/i.test(m)||w>120){if(c.mi<models.length-1){c.mi++;a=0;$('#lg').textContent=`Daily quota reached. Switching to ${models[c.mi]}…`;await sleep(800);continue}c.stop='Daily free quota is used up on every model for this key. Nothing was skipped and progress is saved. Press Resume later, or use a key with billing.';return null}
+  $('#lg').textContent=`Rate limit. Waiting ${Math.ceil(w)}s…`;await sleep(Math.min(w,60)*1000+500);continue}
+ if([400,403,404].includes(e.code)){c.stop=m;return null}
+ if(a>=5){c.stop=`Request failed 5 times (${m}). Stopped so no line is skipped. Press Resume.`;return null}
+ $('#lg').textContent=`${m}. Retry ${a}/5…`;await sleep(1500*a)}}return null}};return c}
+function fin(K,ok){if(K.stop){$('#lg').innerHTML=`<span class=er>${esc(K.stop)}</span>`;toast(K.stop.slice(0,110),'err')}else if(ok)toast(ok,'ok')}
+async function go(){
+ if(!PS.key&&!await keySheet())return;
+ const B=Math.min(40,Math.max(4,+$('#bs').value||20)),s=cfg(),C=S.P.cues;PS.saveSet({engine:s.engine});
+ S.run=1;S.cancel=0;S.pause=0;S.fail=new Set;S.sess=0;S.ts=Date.now();$('#lg').textContent='';S.mode='';lp(1,'Phase 1 · Translating');
+ const K=mkCall(await getModels(s)),nb=Math.ceil(C.filter((_,i)=>!S.tr[i]).length/B),tick=setInterval(stat,500);let bn=0;
+ while(!S.cancel&&!K.stop){
+  /* strictly in order: always the FIRST untranslated lines */
+  const ids=[];for(let i=0;i<C.length&&ids.length<B;i++)if(!S.tr[i])ids.push(i);if(!ids.length)break;
+  while(S.pause&&!S.cancel)await sleep(250);if(S.cancel)break;
+  S.cur=(++bn)+'/'+nb;ids.forEach(i=>$('#r'+i).className='row busy');feed(ids);
+  const li=$('#ls');li.scrollTo({top:$('#r'+ids[0]).offsetTop-li.clientHeight/3});stat();
+  const ctx=[];for(let j=Math.max(0,ids[0]-4);j<ids[0];j++)if(S.tr[j])ctx.push({en:C[j].t,tr:S.tr[j]});
+  const got={};let todo=ids.slice(),sz=ids.length,f1=0;
+  /* anything missing from a reply is asked again in smaller groups, down to single lines */
+  while(todo.length&&!S.cancel&&!K.stop){
+   const part=todo.slice(0,sz),r=await K.run(x=>translateBatch(part.map(i=>({id:i+1,t:C[i].t})),ctx,x),s);if(!r)break;
+   let n=0;part.forEach(i=>{if(r[i+1]){got[i]=r[i+1];n++}});todo=todo.filter(i=>!got[i]);
+   if(n)f1=0;else if(sz>1)sz=Math.max(1,sz>>1);else if(++f1>=3)K.stop=`Line ${todo[0]+1} could not be translated (empty reply from Gemini). Press Resume to try again.`}
+  const have=ids.filter(i=>got[i]);
+  have.forEach(i=>got[i]=spoken(got[i],s));
+  for(const i of have.filter(i=>QA(got[i],s.target)).slice(0,6)){if(K.stop||S.cancel)break;const q=QA(got[i],s.target),r=await K.run(x=>translateBatch([{id:i+1,t:C[i].t}],ctx,{...x,notes:`${s.notes} THE PREVIOUS ATTEMPT WAS REJECTED (${q}): output ONLY ${s.target} script and translate every word.`}),s),n=r&&r[i+1]&&spoken(r[i+1],s);if(n&&!QA(n,s.target))got[i]=n}
+  have.forEach(i=>{put(i,got[i]);S.sess++});ids.filter(i=>!got[i]).forEach(i=>$('#r'+i).className='row');
+  $('#lg').textContent='';save();stat()}
+ clearInterval(tick);const all=S.tr.filter(Boolean).length==C.length;
+ if(all&&s.engine=='plus'&&!K.stop&&!S.cancel)await polishPhase(s,K);
+ S.run=0;S.mode='';S.cur='–';lp(0);save();stat();fin(K,all&&!K.stop&&!S.cancel&&'Finished')}
+/* spoken polish over every translated line (also fixes projects translated earlier) */
+/* phase 2: a separate pass over the whole translated file, with its own progress and a before/after view */
+async function polishPhase(s,K){
+ const C=S.P.cues,B=Math.min(40,Math.max(4,+$('#bs').value||20)),ids=C.map((_,i)=>i).filter(i=>S.tr[i]);if(!ids.length)return;
+ S.mode='polish';S.pdone=0;S.ptot=ids.length;S.pchg=0;S.sess=0;S.ts=Date.now();S.cur='1/'+Math.ceil(ids.length/B);lp(1,'Phase 2 · Polishing spoken language');
+ const tick=setInterval(stat,500);
+ for(let k=0;k<ids.length&&!S.cancel&&!K.stop;k+=B){
+  while(S.pause&&!S.cancel)await sleep(250);if(S.cancel)break;
+  const part=ids.slice(k,k+B);S.cur=(k/B+1)+'/'+Math.ceil(ids.length/B);part.forEach(i=>$('#r'+i).className='row busy');feed(part,1);stat();
+  const r=await K.run(x=>polishBatch(part.map(i=>({id:i+1,en:C[i].t,t:S.tr[i],issues:flags(S.tr[i],s)})),x),s);
+  if(!r){part.forEach(i=>$('#r'+i).className='row done');break}
+  part.forEach(i=>{const old=S.tr[i];let n=spoken(r[i+1]||old,s);if(QA(n,s.target)&&!QA(old,s.target))n=old;if(n!=old)S.pchg++;put(i,n,old);S.sess++});S.pdone+=part.length;save();stat()}
+ clearInterval(tick)}
+async function polishAll(){
+ if(S.run)return;if(!PS.key&&!await keySheet())return;if(!S.tr.some(Boolean))return toast('Nothing to polish yet','err');
+ const s=cfg();S.run=1;S.cancel=0;S.pause=0;const K=mkCall(await getModels(s));await polishPhase(s,K);
+ S.run=0;S.mode='';S.cur='–';lp(0);save();stat();fin(K,!S.cancel&&`Polish finished. ${S.pchg} lines changed (marked orange).`)}
+</script></html>

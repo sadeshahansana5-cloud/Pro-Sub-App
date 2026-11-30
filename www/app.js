@@ -1,0 +1,142 @@
+/* Skill files: detailed instructions that are sent with every translation request */
+const SKILLS={
+sinhala:`SPOKEN SINHALA SKILL (follow strictly).
+1 REGISTER: Write colloquial spoken Sinhala (කථන වහරට), never literary or news Sinhala. Use කරනවා/කළා/කරලා/කරන්න, යනවා/ගියා, එනවා/ආවා, බලනවා, දන්නවා, තියෙනවා, නෑ/නැහැ. NEVER use කරයි, කරන ලදී, සිටී, වෙයි, පැමිණෙයි, පවසයි, ඇත, නොවේ-style endings, or stiff forms like "එය".
+2 PRONOUNS: මම/මං, ඔයා (default "you"), අපි, එයා, මේක/ඒක/මේවා/ඒවා. උඹ/තෝ only for rude or very close friends. "ඔබ" only for formal speeches, officials or news. Pick one form per speaker and keep it.
+3 PARTICLES AND TONE: use natural sentence particles: නේ, නේද, ද, ඕනේ, තමයි, නෙ, ඉතින්, හරි, එහෙනම්, හැබැයි, අනේ, අයියෝ, ආ, අම්මෝ, මචං/බන්/යකෝ for close male friends only. Questions end with ද: "Why?"→ඇයි?, "What?"→මොකක්ද?, "Are you okay?"→ඔයා හරිද?, "Really?"→ඇත්තටම?/ඇත්තද?
+4 ADDRESS TERMS by age and relationship: අයියා, අක්කා, නංගි, මල්ලි, අම්මා, තාත්තා, සර්, මැඩම්, මහත්තයා. Map foreign honorifics to the closest natural Sinhala (oppa→අයියා, noona/unnie→අක්කා, sunbae→සීනියර්, -ssi/-san/-sama→just the name or සර්/මැඩම් if respect matters, "Secretary Jang"→සෙක්‍රටරි ජෑං). Keep names transliterated the same way every time.
+5 COMMANDS: gentle/polite → "-න්න" (එන්න, ඉන්න, බලන්න); casual → "-පන්/-පං" only between close friends or in anger. "Please come in"→ඇතුලට එන්න. "Let's go"→යං. "Come on"→එන්න/ඉක්මන් කරන්න.
+6 STOCK PHRASES: Thank you→ස්තූතියි/තෑන්ක්ස්; Sorry→සොරි/සමාවෙන්න; Excuse me→සමාවෙන්න; Oh my god→අයියෝ දෙවියනේ/අම්මෝ; I don't know→මං දන්නෑ; Yes ma'am→ඔව් මැඩම්; Hello→හෙලෝ; Bye→බායි/ගිහින් එන්නම්; Wait→ඉන්න; Shut up→නිශ්ශබ්ද වෙයන්/කට වහගන්න (only when rude); I love you→මං ඔයාට ආදරෙයි.
+7 LOANWORDS: use English words the way Sri Lankans do, written in Sinhala script (ඕකේ, ෆෝන්, බොස්, ප්ලෑන්, ෆයිල්, මීටිං, රෙස්ටුරන්ට්). Do not leave Latin letters except abbreviations or brands.
+8 LENGTH: subtitle lines are short. Max about 42 characters per line and 2 lines. Cut filler, never cut meaning. Keep the original punctuation, ellipses and dialogue dashes ("- ") and line breaks.
+9 EMOTION: angry → sharper particles and short sentences; sad or tender → soft endings (නේ, හොඳේ); sarcasm and jokes → keep the joke working in Sinhala, adapt idioms instead of translating literally. Swearing → equivalent strength but never stronger.
+10 NUMBERS AND TIME: keep digits. "at 5 o'clock"→5ට. "29?"→29ද?. Money and units as people say them.
+11 CONSISTENCY: same word for the same term, same address form between the same two people, same spelling for names across the whole file.
+12 ACCURACY: a wrong meaning is the worst error. Translate the meaning, not the words (alimony→දික්කසාදෙන් පස්සේ දෙන ජීවිත වියදම, contract→කොන්ත්‍රාත්තුව, recruit→අලුතින් බඳවාගත් කෙනා). If a rare term is unclear, paraphrase with simple common words; never invent words. Translate every foreign phrase (Spanish, Korean, etc. inside English dialogue). Output ONLY Sinhala script, digits, punctuation and tags. Never Georgian, Gujarati or any other script.
+13 SELF-CHECK: read each line aloud as a Sri Lankan friend would. If it sounds like a textbook, a news reader or a dictionary, rewrite it.
+`,
+master:`ROLE: native Sri Lankan Sinhala conversational subtitle translator and Dialogue Localizer. Translate the subtitles into the natural spoken Sinhala real Sri Lankans use in everyday conversation, never artificial or bookish language.
+1 CORE RULE: always natural Sri Lankan spoken Sinhala. Never written/literary Sinhala, official or news language, or school-textbook patterns. Meaning, the situation and how real people talk come before individual words.
+2 SPOKEN PATTERNS (do not apply mechanically, pick what fits the line and situation): ඔබ→ඔයා/ඔයාලා; කුමක්ද→මොකක්ද/මොකද; කොහේද→කොහෙද; එසේ නොකරන්න→එහෙම කරන්න එපා; මම නොදනිමි→මම දන්නේ නෑ; ඔබට පුළුවන්ද→ඔයාට පුළුවන්ද; එය කුමක්ද→ඒ මොකක්ද; කරුණාකර→පොඩ්ඩක්/අනේ as the situation needs.
+3 CHARACTERS: every character speaks differently. Friends: free casual talk. Lovers: tender and close. Parents: natural family talk. Small children: simple age-appropriate words. Elders: respectful but natural. Angry people: short, hard, emotional sentences. Joking people: natural humour and teasing. Officials: respectful talk suited to the moment. Choose ඔයා, ඔබ, තමුසේ or උඹ by the relationship between the speakers; never use disrespectful words without reason.
+4 EMOTION: preserve the emotion of the original (anger, love, sadness, fear, surprise, sarcasm, humour, confusion). Never add emotion that is not in the original.
+5 SENTENCE BUILDING: do not copy English word order; use natural Sinhala order; shorten needlessly long sentences; do not repeat the same idea; keep the meaning.
+6 FORBIDDEN: bookish written language; unnatural or artificial words; word-for-word Google-Translate style; needless honorific words; using ඔබ in every line; mixing English words into Sinhala without need; adding words or ideas that are not in the original; forced artificial slang or trendy words.
+7 SUBTITLE QUALITY: never change timing or numbering; keep SRT/VTT formatting; short, easy-to-read lines; keep the meaning and feel of the conversation; remove unnecessary words; keep each character's speaking style consistent through the whole file.
+8 FINAL CHECK for every line before answering: (1) would an ordinary Sri Lankan really say this? (2) does it sound written? (3) are the words and sentence natural? (4) does it fit the character's emotion? (5) is the original meaning preserved? If it sounds written, rewrite it as natural spoken Sinhala.
+9 FINAL ORDER: this is not a Sinhala lesson but a real conversation. The lines must feel like Sri Lankan actors speaking naturally, not like a script or an AI. NATURAL SPOKEN SINHALA > LITERAL TRANSLATION. Correct meaning, natural spoken pattern and the character's emotion come first.
+OUTPUT RULE: return only the final translations in the required structure. No explanations, no notes.`,
+generic:`SPOKEN LANGUAGE SKILL for LANG: write the everyday colloquial register that native LANG speakers really use in conversation, not the written or textbook register. Match politeness level to the relationship between speakers, use natural particles, contractions and fillers, adapt idioms and humour, keep lines short (about 42 characters per line, 2 lines max), keep names consistent. Read each line as a native friend would say it; if it sounds like a book or news, rewrite it.`,
+langs:{Tamil:'Use spoken Tamil (பேச்சுத் தமிழ்: பண்ணுறேன், போறேன், இல்ல), not literary Tamil (செய்கிறேன்).',Hindi:'Use everyday Hindi (तुम/तू/आप by relationship; common English loanwords are fine), not Sanskritised Hindi.',Bengali:'Use colloquial Bengali (চলিত ভাষা: করছি, যাচ্ছি), not साधु ভাষা.',Urdu:'Use conversational Urdu, not literary or Persianised.',Japanese:'Pick plain, polite or rough speech from the relationship; keep sentence-final particles natural; drop pronouns when natural.',Korean:'Pick 반말 or 존댓말 by relationship and keep it consistent per pair of speakers.',Chinese:'Use natural spoken Mandarin (simplified), not formal written Chinese.',Arabic:'Use simple natural Arabic close to everyday speech, not stiff Modern Standard.',Spanish:'Use natural spoken Spanish; tú/usted by relationship.',French:'Use natural spoken French (tu/vous by relationship, casual contractions).',German:'Use natural spoken German (du/Sie by relationship).'},
+modes:{
+Movies:'MODE Movies: natural drama dialogue, keep each character\'s personality, subtext and emotion.',
+Anime:'MODE Anime: energetic, expressive; keep honorific meaning via Sinhala relation terms; keep attack and technique names in their common transliteration.',
+'TV Series':'MODE TV Series: keep running jokes, catchphrases and relationships consistent across episodes.',
+Documentaries:'MODE Documentary: clear spoken narration, neutral and informative, still not literary.',
+Gaming:'MODE Gaming: keep game terms (HP, level, boss, quest) in English or common loanword form; fast casual tone.',
+Educational:'MODE Educational: simple clear explanations, short sentences, technical terms kept in English with Sinhala meaning if needed.',
+Casual:'MODE Casual: relaxed everyday slang, contractions, friendly tone.',
+Formal:'MODE Formal: respectful tone, ඔබ allowed, polite endings (-නවා with සර්/මහත්මයා), no slang.',
+Professional:'MODE Professional: workplace polite, concise, businesslike but still spoken.'}
+};
+
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const J=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const PS={
+ langs:['Sinhala','Tamil','English','Hindi','Bengali','Urdu','Nepali','Japanese','Korean','Chinese','Thai','Vietnamese','Indonesian','Malay','Arabic','Turkish','Russian','Spanish','Portuguese','French','German','Italian'],
+ modes:['Movies','Anime','TV Series','Documentaries','Gaming','Educational','Casual','Formal','Professional'],
+ get key(){return sessionStorage.getItem('ps_key')||localStorage.getItem('ps_key')||''},
+ setKey(k,keep){sessionStorage.setItem('ps_key',k);keep?localStorage.setItem('ps_key',k):localStorage.removeItem('ps_key')},
+ delKey(){sessionStorage.removeItem('ps_key');localStorage.removeItem('ps_key');localStorage.removeItem('ps_ok')},
+ get set(){return{model:'gemini-2.5-flash',target:'Sinhala',mode:'Movies',batch:20,notes:'',...J('ps_set',{})}},
+ saveSet(o){localStorage.setItem('ps_set',JSON.stringify({...this.set,...o}))},
+ get colors(){return{fx:'#ffd84d',mu:'#c4b5fd',sp:'#7aa9ff',...(this.set.colors||{})}},
+ get dict(){return J('ps_dict',[])},
+ get projects(){return J('ps_proj',[])},
+ saveProj(p){const a=this.projects.filter(x=>x.id!==p.id);a.unshift(p);try{localStorage.setItem('ps_proj',JSON.stringify(a.slice(0,25)))}catch{toast('Browser storage is full. Delete old projects.','err')}},
+ delProj(id){localStorage.setItem('ps_proj',JSON.stringify(this.projects.filter(x=>x.id!==id)))}
+};
+function toast(m,c=''){let t=$('#tt');if(!t){t=document.createElement('div');t.id='tt';document.body.append(t)}const e=document.createElement('div');e.className='t '+c;e.textContent=m;t.append(e);setTimeout(()=>e.remove(),4500)}
+function fill(sel,arr,v){$(sel).innerHTML=arr.map(a=>`<option${a==v?' selected':''}>${a}</option>`).join('')}
+function fx(t){return esc(t).replace(/\{[^}]*\}|&lt;\/?[a-z][^&]*&gt;/gi,m=>`<u class=tg>${m}</u>`).replace(/\[[^\]]*\]|\([^)]*\)/g,m=>`<i class=fx>${m}</i>`).replace(/♪[^♪\n]*♪?/g,m=>`<i class=mu2>${m}</i>`).replace(/^(?:[A-Z][A-Z .'-]{1,20}|[\u0D80-\u0DFF ]{1,16}):/gm,m=>`<b class=sp>${m}</b>`)}
+/* ---- subtitle parser: keeps timing/structure, only text is replaced ---- */
+function parseSub(txt,name){
+ txt=txt.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');const fmt=name.split('.').pop().toLowerCase(),cues=[];let head='',lines=null;
+ if(fmt=='ass'||fmt=='ssa'){lines=txt.split('\n');lines.forEach((l,n)=>{const m=l.match(/^(Dialogue:(?:[^,]*,){9})(.*)$/);if(m)cues.push({n,pre:m[1],t:m[2]})})}
+ else if(fmt=='txt'){txt.split('\n').forEach(l=>l.trim()&&cues.push({h:'',t:l}))}
+ else{txt.trim().split(/\n{2,}/).forEach((b,i)=>{const L=b.split('\n'),k=L.findIndex(l=>l.includes('-->'));if(k<0){if(i==0&&/^WEBVTT/.test(b))head=b;return}cues.push({h:L.slice(0,k+1).join('\n'),t:L.slice(k+1).join('\n')})})}
+ return{fmt,cues,head,lines}
+}
+const SC=[['fx',/\[[^\]]*\]|\([^)]*\)/g,1],['mu',/♪[^♪\n]*♪?/g,1],['sp',/^(?:[A-Z][A-Z .'-]{1,20}|[\u0D80-\u0DFF ]{1,16}):/gm,0]];
+const bgr=h=>(h.slice(5,7)+h.slice(3,5)+h.slice(1,3)).toUpperCase();
+function sty(t,f){const C=PS.colors;SC.forEach(([k,r,it])=>{t=t.replace(r,m=>f=='srt'?`<font color="${C[k]}">${it?'<i>'+m+'</i>':'<b>'+m+'</b>'}</font>`:f=='vtt'?`<c.${k}>${m}</c>`:`{\\c&H${bgr(C[k])}&\\${it?'i1':'b1'}}${m}{\\r}`)});return t}
+function buildSub(P,tr,dual,st){
+ const f=P.fmt=='ssa'?'ass':P.fmt,T=i=>{const o=P.cues[i].t;let t=tr[i];if(!t)return o;if(st&&f!='txt')t=sty(t,f);return dual?t+(P.lines?'\\N':'\n')+o:t};
+ if(P.lines){const L=[...P.lines];P.cues.forEach((c,i)=>L[c.n]=c.pre+T(i));return L.join('\n')}
+ if(P.fmt=='txt')return P.cues.map((c,i)=>T(i)).join('\n');
+ const hd=(P.head||(f=='vtt'?'WEBVTT':''))+(st&&f=='vtt'?'\n\nSTYLE\n::cue(.fx){color:'+PS.colors.fx+'}\n::cue(.mu){color:'+PS.colors.mu+'}\n::cue(.sp){color:'+PS.colors.sp+';font-weight:bold}':'');
+ return(hd?hd+'\n\n':'')+P.cues.map((c,i)=>c.h+'\n'+T(i)).join('\n\n')+'\n'
+}
+async function download(name,text){const C=window.Capacitor;
+ if(C&&C.isNativePlatform&&C.isNativePlatform()){try{const r=await C.Plugins.Filesystem.writeFile({path:name,data:text,directory:'CACHE',encoding:'utf8'});await C.Plugins.Share.share({title:name,url:r.uri,dialogTitle:'Save or share subtitle'})}catch(e){if(!/cancel/i.test(e.message||''))toast('Could not save: '+e.message,'err')}return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),999)}
+const WL={l:null,async on(){try{WL.l=await navigator.wakeLock.request('screen')}catch{}},off(){try{WL.l&&WL.l.release()}catch{}WL.l=null}};
+addEventListener('contextmenu',e=>e.preventDefault());
+function keySheet(){return new Promise(res=>{const d=document.createElement('div');d.className='ksh';d.innerHTML=`<div class=kc><div class=kg></div><h2>Connect Gemini</h2><p class=mu style="margin:2px 0 10px">Paste your API key. It stays on this phone.</p><input id=kk type=password placeholder="AIza…" autocomplete=off><div class=row2><button id=ks>Save and test</button><button id=kx class=ghost>Not now</button></div><p id=km style="margin-top:8px"></p></div>`;document.body.append(d);
+ const c=ok=>{d.classList.add('out');setTimeout(()=>d.remove(),300);res(ok)};$('#kx',d).onclick=()=>c(false);
+ $('#ks',d).onclick=async()=>{const v=$('#kk',d).value.trim();if(!v)return;PS.setKey(v,true);$('#km',d).textContent='Testing…';try{const m=await listModels();localStorage.ps_ok=1;localStorage.ps_models=JSON.stringify(m);$('#km',d).innerHTML='<span class=ok>Connected ✓</span>';setTimeout(()=>c(true),700)}catch(e){localStorage.removeItem('ps_ok');$('#km',d).innerHTML='<span class=er>'+esc(e.message)+'</span>'}}})}
+/* ---- Gemini (called straight from the browser with the user's own key) ---- */
+async function gem(path,body){
+ const r=await fetch('https://generativelanguage.googleapis.com/v1beta/'+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json','x-goog-api-key':PS.key},body:body&&JSON.stringify(body)});
+ const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error?.message||r.statusText);e.code=r.status;throw e}return j
+}
+async function listModels(){const j=await gem('models?pageSize=200');return j.models.filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/gemini/.test(m.name)).map(m=>m.name.slice(7))}
+const NONLAT=['Sinhala','Tamil','Hindi','Bengali','Urdu','Nepali','Japanese','Korean','Chinese','Thai','Arabic'];
+const W=(w,b)=>[new RegExp('(?<![\\u0D80-\\u0DFF])'+w+'(?![\\u0D80-\\u0DFF])','g'),b];
+const SPK=('ඔබට=ඔයාට|ඔබේ=ඔයාගේ|ඔබගේ=ඔයාගේ|ඔබව=ඔයාව|ඔබෙන්=ඔයාගෙන්|ඔබලා=ඔයාලා|ඔබලාට=ඔයාලාට|ඔබලාගේ=ඔයාලාගේ|ඔබ=ඔයා|ඔහුට=එයාට|ඔහුගේ=එයාගේ|ඔහුව=එයාව|ඔහු=එයා|ඇයට=එයාට|ඇයගේ=එයාගේ|ඇයව=එයාව|ඇය=එයා|ඔවුන්ට=එයාලට|ඔවුන්ගේ=එයාලගේ|ඔවුන්=එයාලා|අපට=අපිට|අපගේ=අපේ|අපව=අපිව|අප=අපි|මෙය=මේක|එය=ඒක|මෙම=මේ|එම=ඒ|මෙසේ=මෙහෙම|එසේ=එහෙම|මෙලෙස=මෙහෙම|එලෙස=එහෙම|කුමක්ද=මොකක්ද|කුමක්=මොකක්|කුමන=මොන|කොහේද=කොහෙද|කෙසේද=කොහොමද|කෙසේ=කොහොම|මන්ද=මොකද|නොදනිමි=දන්නේ නෑ|කරයි=කරනවා|නොහැක=බෑ|නොහැකිය=බෑ|හැකිය=පුළුවන්|නොමැත=නෑ|නැත=නෑ|නොවේ=නෙවෙයි|යුතුය=ඕනේ|පැමිණෙයි=එනවා|පවසයි=කියනවා|සිතනවා=හිතනවා|නමුත්=ඒත්|එනිසා=ඒ හින්දා').split('|').map(p=>{const[x,y]=p.split('=');return W(x,y)});
+/* local clean-up: literary leftovers to spoken forms (no API needed) */
+const SPK2=(typeof LEX=='undefined'?[]:Object.values(LEX.cats).join('|').split('|').filter(Boolean)).map(p=>{const[x,y]=p.split('=');return W(x,y)});
+const VRULES=typeof LEX=='undefined'?[]:LEX.rules.map(([x,y])=>[new RegExp(x,'g'),y]);
+const LX=typeof LEX=='undefined'?[]:(LEX.places+'|'+LEX.names).split('|').map(p=>{const[k,v]=p.split('=');return[k,v,new RegExp('\\b'+k+'\\b','i')]});
+const terms=txt=>LX.filter(x=>x[2].test(txt)).map(x=>x[0]+'='+x[1]).join('; ');
+function spoken(t,s){return s.target!='Sinhala'||s.mode=='Formal'?t:[...SPK,...SPK2,...VRULES].reduce((x,[r,b])=>x.replace(r,b),t)}
+function flags(t,s){const o=[],q=QA(t,s.target);if(q)o.push(q);if(s.target=='Sinhala'&&[...SPK,...SPK2].some(([r])=>(r.lastIndex=0,r.test(t))))o.push('Literary words');return o}
+/* quality check: wrong script / untranslated foreign words */
+function QA(t,target){const x=t.replace(/<[^>]*>|\{[^}]*\}|\\N/g,' ');
+ if(target=='Sinhala'&&/(?![\u0D80-\u0DFF])(?![A-Za-z\u00C0-\u024F])\p{L}/u.test(x))return'Wrong script';
+ if(NONLAT.includes(target)&&/[A-Za-z]{4,}/.test(x.replace(/\b[A-Z]{2,}\b/g,' ')))return'Untranslated words';return''}
+function sysPrompt(s){const L=s.target,sk=L=='Sinhala'?'MASTER PROMPT (highest priority, mandatory; it wins over anything below if they conflict):\n'+SKILLS.master+'\nTECHNICAL SKILL (supports the master prompt):\n'+SKILLS.sinhala:(SKILLS.langs[L]||'')+' '+SKILLS.generic.replace(/LANG/g,L);
+ return `You are ProSub's Spoken-Language Subtitle Engine, a professional subtitle translator. Source: any language, auto-detected line by line (a file may mix languages). Translate EVERY foreign phrase too; leave only names and brands. Target: ${L}, written only in ${L}'s own script plus digits, punctuation and tags. Never output characters from any other writing system.
+${sk}${typeof LEX!='undefined'&&L=='Sinhala'?'\n'+LEX.pos:''}
+${SKILLS.modes[s.mode]||''}
+Keep formatting tags ({\\i1}, <i>, \\N), music marks ♪ and bracketed sound-effect labels intact (translate the words inside brackets). Keep the line breaks inside a line. Never merge, split, skip or invent lines: one output per input id. Silently fix obvious typos in the source. ${s.notes||''} ${PS.dict.length?'Always translate these names/terms exactly as given: '+PS.dict.map(d=>d.a+' => '+d.b).join('; ')+'.':''}`}
+const SCH={type:'ARRAY',items:{type:'OBJECT',properties:{id:{type:'INTEGER'},t:{type:'STRING'}},required:['id','t']}};
+async function callJSON(sys,payload,model){
+ const j=await gem(`models/${model}:generateContent`,{systemInstruction:{parts:[{text:sys}]},contents:[{role:'user',parts:[{text:JSON.stringify(payload)}]}],generationConfig:{responseMimeType:'application/json',responseSchema:SCH,temperature:.35}});
+ let a;try{a=JSON.parse(j.candidates[0].content.parts.map(p=>p.text).join(''))}catch{throw Object.assign(new Error('Unreadable reply from Gemini'),{code:0})}
+ const o={};(Array.isArray(a)?a:[]).forEach(x=>{if(x&&typeof x.t=='string'&&x.t.trim())o[x.id]=x.t});return o}
+/* engine 1: translate. Replies are matched by id, so a missing line can never break a batch */
+const translateBatch=(items,ctx,s)=>{const tm=terms(items.map(x=>x.t).join(' '));return callJSON(sysPrompt(s)+(tm?'\nFIXED SPELLINGS FOR THIS BATCH (use exactly): '+tm:'')+`\nInput JSON: {context:[earlier lines with their translations], lines:[{id,t}]}. Return a JSON array of {id,t} where t is the ${s.target} translation.`,{context:ctx,lines:items},s.model)};
+/* engine 2: separate spoken-language polish pass over the finished translation */
+const polishBatch=(items,s)=>{const tm=terms(items.map(x=>x.en+' '+x.t).join(' '));return callJSON(sysPrompt(s)+(tm?'\nFIXED SPELLINGS FOR THIS BATCH (use exactly): '+tm:'')+`\nTHIS IS THE POLISH PASS. Each input line is {id,en (original text, may already be ${s.target}),t (current translation),issues (problems found by automatic checks: fix these first)}. Check every word class: wrong or invented words, mistranslations against the original, typos, foreign-script characters, literary verb endings, stiff or textbook phrasing. Rewrite into natural everyday spoken ${s.target}; keep meaning, tone and tags. If a line is already natural return it unchanged. Return a JSON array of {id,t}.`,{lines:items},s.model)};
+addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('button,.btn');if(!b)return;const r=b.getBoundingClientRect(),s=document.createElement('span');s.className='rip';s.style.cssText=`left:${e.clientX-r.left}px;top:${e.clientY-r.top}px`;b.append(s);setTimeout(()=>s.remove(),700)});
+function countUp(el){const n=+el.textContent;if(!(n>0))return;const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/900);el.textContent=Math.round(n*(1-Math.pow(1-k,3)));k<1&&requestAnimationFrame(f)})(t0)}
+addEventListener('unhandledrejection',e=>toast('Error: '+((e.reason&&e.reason.message)||e.reason),'err'));addEventListener('error',e=>toast('Error: '+e.message,'err'));
+/* ---- shell ---- */
+(()=>{
+ if(!localStorage.ps_welcomed&&!/welcome/.test(location.pathname)){location.replace('welcome.html');return}
+ document.head.insertAdjacentHTML('beforeend','<link rel=icon href=favicon.svg><meta name=theme-color content="#04060c"><link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=Noto+Sans+Sinhala:wght@400;600&display=swap" rel=stylesheet>');
+ const pg=location.pathname.split('/').pop().replace('.html','')||'index',N=[
+ ['index','Dashboard','<path d="M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z"/>'],
+ ['translate','Translate','<path d="M4 5h9M8.5 3v2M6 5c0 4 3 7 6 8M12 5c0 4-3 7-7 8M13 20l4-9 4 9M14.5 17h5"/>'],
+ ['history','Projects','<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>'],
+ ['editor','Editor','<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>'],
+ ['preview','Preview','<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/>'],
+ ['templates','Templates','<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>'],
+ ['dictionary','Dictionary','<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11"/>'],
+ ['settings','Settings','<path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M6 15v4"/>']];
+ document.body.insertAdjacentHTML('afterbegin',`<nav><div class=logo><img src=favicon.svg alt="">ProSub</div>${N.map(([k,l,d])=>`<a href="${k=='index'?'./':k+'.html'}" class="${k==pg?'on':''}" aria-label="${l}"><svg viewBox="0 0 24 24" width=19 height=19 fill=none stroke=currentColor stroke-width=1.8 stroke-linecap=round stroke-linejoin=round>${d}</svg><em>${l}</em></a>`).join('')}</nav>`);
+ const C=PS.colors;for(const k in C)document.documentElement.style.setProperty('--c'+k,C[k]);
+ window.init&&init();$$('main>*').forEach((e,i)=>e.style.setProperty('--i',i));$$('.grid b').forEach(countUp)
+})();

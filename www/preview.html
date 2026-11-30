@@ -1,0 +1,22 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Preview · ProSub</title><link rel=stylesheet href=style.css><script src=app.js defer></script>
+<main><h1>Video preview</h1><p class=mu>Check subtitles on your own video. Nothing is uploaded.</p>
+<div class="card opts"><div><label>Video file</label><input type=file id=vf accept="video/*"></div><div><label>Subtitle file (optional)</label><input type=file id=sf accept=".srt,.vtt,.ass,.ssa"></div><div><label>Or a ProSub project</label><select id=pj></select></div><div><label>Show</label><select id=sh><option value=t>Translated<option value=o>Original<option value=b>Both</select></div><div><label>Text size</label><input type=range id=zz min=8 max=44 value=18></div><div><label>Background</label><input type=range id=bg min=0 max=90 value=45></div><div><label>Position</label><select id=ps><option value=b>Bottom<option value=t>Top</select></div></div>
+<div class=vw id=vw><video id=v controls controlsList="nofullscreen" disablepictureinpicture playsinline></video><div class=ov id=ov></div></div>
+<div class=row2><button id=fs>Fullscreen with subtitles</button></div></main>
+<script>
+const sec=s=>{const m=s.match(/(?:(\d+):)?(\d+):(\d+)[.,](\d+)/);return m?(+(m[1]||0))*3600+m[2]*60+ +m[3]+ +('0.'+m[4]):0};
+const span=c=>{if(c.pre){const f=c.pre.split(',');return[sec(f[1]),sec(f[2])]}const m=(c.h||'').match(/(\S+)\s*-->\s*(\S+)/);return m?[sec(m[1]),sec(m[2])]:[0,0]};
+let P,tm=[],k=-1,shown=-2;
+function init(){const p=PS.projects,v=$('#v'),ov=$('#ov'),vw=$('#vw');$('#pj').innerHTML=p.map(x=>`<option value=${x.id}>${esc(x.name)}</option>`).join('')||'<option value="">No projects yet</option>';
+ const sel=()=>{P=p.find(x=>x.id==$('#pj').value);tm=P?P.cues.map(span):[];shown=-2};sel();$('#pj').onchange=sel;
+ $('#vf').onchange=e=>{const f=e.target.files[0];if(f)v.src=URL.createObjectURL(f)};
+ $('#sf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const Q=parseSub(await f.text(),f.name);if(!Q.cues.length)return toast('No subtitle lines found in that file','err');P={cues:Q.cues,tr:Q.cues.map(c=>c.t)};tm=Q.cues.map(span);shown=-2;toast(Q.cues.length+' lines loaded','ok')};
+ const fs=async()=>{const f=document.fullscreenElement||document.webkitFullscreenElement;if(f){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return}try{await(vw.requestFullscreen||vw.webkitRequestFullscreen).call(vw)}catch{}try{await screen.orientation.lock('landscape')}catch{}};
+ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)try{screen.orientation.unlock()}catch{}});
+ $('#fs').onclick=fs;document.addEventListener('keydown',e=>{if(e.key=='f'&&!/INPUT|SELECT/.test(e.target.tagName))fs()});
+ ['sh','zz','bg','ps'].forEach(i=>$('#'+i).oninput=()=>shown=-2);
+ (function loop(){requestAnimationFrame(loop);if(!P)return;const t=v.currentTime;if(!(tm[k]&&t>=tm[k][0]&&t<=tm[k][1]))k=tm.findIndex(x=>t>=x[0]&&t<=x[1]);if(k==shown)return;shown=k;
+  ov.style.setProperty('--z',$('#zz').value);ov.style.top=ov.style.bottom='';ov.style[$('#ps').value=='t'?'top':'bottom']='7%';
+  if(k<0){ov.innerHTML='';return}const c=P.cues[k],m=$('#sh').value,tr=P.tr[k]||c.t,h=x=>fx(x).replace(/\\N/g,'<br>'),bg=`background:rgba(0,0,0,${$('#bg').value/100})`;
+  ov.innerHTML=(m=='o'?[c.t]:m=='t'?[tr]:[tr,c.t]).map((x,i)=>`<span style="${bg};${m=='b'&&i?'opacity:.75;font-size:.8em':''}">${h(x)}</span>`).join('<br>')})()}
+</script></html>

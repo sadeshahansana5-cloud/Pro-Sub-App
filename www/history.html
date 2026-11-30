@@ -1,0 +1,7 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Projects · ProSub</title><link rel=stylesheet href=style.css><script src=app.js defer></script>
+<main><h1>Projects</h1><p class=mu>Saved automatically after every batch.</p><div class=card id=ls></div></main>
+<script>
+function init(){const p=PS.projects;$('#ls').innerHTML=p.map(x=>{const d=x.tr.filter(Boolean).length,t=x.cues.length;return`<div class=pr><div>${esc(x.name)} <span class=mu>· ${x.target} · ${new Date(x.updated).toLocaleString()}</span><div class=bar><i style="width:${d/t*100}%"></i></div></div><span class=mu>${d}/${t}</span><a class="btn ghost" href="translate.html?p=${x.id}">${d<t?'Continue':'Open'}</a><button class=ghost data-d="${x.id}">Download</button><button class=bad data-x="${x.id}">Delete</button></div>`}).join('')||'<p class=mu>No projects yet.</p>';
+$$('[data-d]').forEach(b=>b.onclick=()=>{const x=p.find(q=>q.id==b.dataset.d);download(x.name.replace(/\.[^.]+$/,'')+'.'+x.target.slice(0,2).toLowerCase()+'.'+x.fmt,buildSub(x,x.tr,0,1))});
+$$('[data-x]').forEach(b=>b.onclick=()=>{if(confirm('Delete this project? This cannot be undone.')){PS.delProj(b.dataset.x);init()}})}
+</script></html>

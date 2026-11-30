@@ -1,0 +1,13 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Dictionary · ProSub</title><link rel=stylesheet href=style.css><script src=app.js defer></script>
+<main><h1>Custom dictionary</h1><p class=mu>Names and terms here are sent to Gemini with every batch and translated exactly as you write them.</p>
+<div class="card opts"><div><label>Original word or name</label><input id=a></div><div><label>Translation</label><input id=b></div><div style="align-self:end"><button id=add>Add entry</button></div></div>
+<div class=row2 style="margin:0 0 14px"><button id=ex class=ghost>Export</button><label class="btn ghost" style="margin:0">Import<input type=file id=im accept=.json hidden></label></div>
+<div class=card id=ls></div></main>
+<script>
+const put=d=>localStorage.setItem('ps_dict',JSON.stringify(d));
+function init(){draw();$('#add').onclick=()=>{const a=$('#a').value.trim(),b=$('#b').value.trim();if(!a||!b)return toast('Enter both the original and the translation','err');put([{a,b},...PS.dict.filter(x=>x.a.toLowerCase()!=a.toLowerCase())]);$('#a').value=$('#b').value='';draw()};
+$('#ex').onclick=()=>PS.dict.length?download('prosub-dictionary.json',JSON.stringify(PS.dict,null,1)):toast('The dictionary is empty','err');
+$('#im').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d)||d.some(x=>!x.a||!x.b))throw 0;put([...new Map([...PS.dict,...d].map(x=>[x.a.toLowerCase(),x])).values()]);draw();toast(d.length+' entries imported','ok')}catch{toast('That file is not a ProSub dictionary','err')}e.target.value=''}}
+function draw(){const d=PS.dict;$('#ls').innerHTML=d.map((x,i)=>`<div class=pr><div>${esc(x.a)} <span class=mu>→</span> ${esc(x.b)}</div><button class=ghost data-e=${i}>Edit</button><button class=bad data-x=${i}>Delete</button></div>`).join('')||'<p class=mu>No entries yet. Add character names and terms you want kept consistent.</p>';
+$$('[data-x]').forEach(b=>b.onclick=()=>{put(d.filter((_,i)=>i!=b.dataset.x));draw()});$$('[data-e]').forEach(b=>b.onclick=()=>{const x=d[b.dataset.e];$('#a').value=x.a;$('#b').value=x.b;put(d.filter((_,i)=>i!=b.dataset.e));draw()})}
+</script></html>

@@ -1,0 +1,31 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Welcome · ProSub</title><link rel=stylesheet href=style.css><script src=app.js defer></script>
+<style>
+body{display:block}nav{display:none!important}
+#wel{position:fixed;inset:0;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) 20px max(22px,env(safe-area-inset-bottom));z-index:5;overflow:hidden}
+#top{display:flex;justify-content:space-between;align-items:center}#top b{font-size:17px}
+#ws{flex:1;display:flex;transition:transform .6s var(--sp);touch-action:pan-y}#ws section{min-width:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:12px;padding:0 6px}
+.sc{width:min(320px,86vw);height:210px;border-radius:30px;background:linear-gradient(#ffffff22,#ffffff08);border:1px solid #ffffff2a;box-shadow:inset 0 1px 0 #ffffff55,0 24px 60px #2f6bff30;backdrop-filter:blur(22px);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;padding:20px;overflow:hidden}
+section h2{font-size:23px;margin:10px 0 0;letter-spacing:-.02em}section p{color:var(--mu);max-width:290px;font-size:13.5px}
+.dots{display:flex;gap:7px;justify-content:center;margin:12px 0}.dots i{width:7px;height:7px;border-radius:9px;background:#ffffff33;transition:.5s var(--sp)}.dots i.on{width:26px;background:var(--bl2)}
+#nx{width:100%;padding:15px;font-size:15px}
+.l{width:100%;text-align:left;font-size:15px}.si2{color:#fff;font-weight:700}
+section.on .rv{animation:rv 2.2s .3s both infinite alternate}@keyframes rv{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.bb{width:100%;height:11px;border-radius:9px;background:#ffffff14;overflow:hidden}.bb i{display:block;height:100%;width:0;border-radius:9px}.bl i{background:linear-gradient(90deg,#2f6bff,#7aa9ff)}.or i{background:linear-gradient(90deg,#ff6a00,#ff9f1c)}
+section.on .bl i{animation:fw 2s .2s both infinite}section.on .or i{animation:fw 2s 1.2s both infinite}@keyframes fw{0%{width:0}70%,100%{width:100%}}
+.lk path,.lk rect{fill:none;stroke:#7aa9ff;stroke-width:3.5;stroke-linecap:round;stroke-dasharray:140;stroke-dashoffset:140}section.on .lk path,section.on .lk rect{animation:dw 1.6s both}@keyframes dw{to{stroke-dashoffset:0}}section.on .lk{animation:gl 2.4s 1.4s infinite}@keyframes gl{50%{filter:drop-shadow(0 0 14px #7aa9ff)}}
+.tp{text-align:center;line-height:1.3}.tp b{display:block;font-size:19px;color:#ff9f1c}section.on .tp{animation:tp 3s infinite both}@keyframes tp{0%{opacity:0;transform:translateY(30px) scale(.9)}25%,75%{opacity:1;transform:none}100%{opacity:0}}
+</style>
+<div id=wel><div id=top><b>ProSub</b><button id=sk class=ghost>Skip</button></div>
+<div id=ws>
+<section><div class=sc><p class=l>Where are you going?</p><p class="l si2 rv">ඔයා කොහෙද යන්නේ?</p></div><h2>Subtitles in real spoken words</h2><p>Translate any subtitle into the way people actually talk, line by line.</p></section>
+<section><div class=sc><div class="bb bl"><i></i></div><div class="bb or"><i></i></div></div><h2>Two engines, two phases</h2><p>First it translates. Then a separate polish pass fixes every word and shows what changed.</p></section>
+<section><div class=sc><svg class=lk viewBox="0 0 64 64" width=96><rect x=14 y=28 width=36 height=26 rx=7></rect><path d="M22 28v-8a10 10 0 0120 0v8"></path></svg></div><h2>Your key stays on your phone</h2><p>You use your own Gemini key. Nothing goes through a server of ours.</p></section>
+<section><div class=sc><div class=tp><b>YOUR CHANNEL</b>Subtitles by you<br><span class=mu>Join us for more films</span></div></div><h2>Your intro, in the quiet parts</h2><p>Drop your own animated card into long silent gaps, like at the start of a film.</p></section>
+</div>
+<div class=dots><i></i><i></i><i></i><i></i></div><button id=nx>Next</button></div>
+<script>
+let i=0;const N=4;
+function init(){const w=$('#ws'),show=n=>{i=Math.max(0,Math.min(N-1,n));w.style.transform=`translateX(${-100*i}%)`;$$('#ws section').forEach((s,k)=>s.classList.toggle('on',k==i));$$('.dots i').forEach((d,k)=>d.classList.toggle('on',k==i));$('#nx').textContent=i==N-1?'Get started':'Next';$('#sk').hidden=i==N-1};
+ const done=()=>{localStorage.ps_welcomed=1;location.href='./'};$('#nx').onclick=()=>i==N-1?done():show(i+1);$('#sk').onclick=done;
+ let x0=null;w.onpointerdown=e=>x0=e.clientX;w.onpointerup=e=>{if(x0!=null&&Math.abs(e.clientX-x0)>50)show(i+(e.clientX<x0?1:-1));x0=null};show(0)}
+</script></html>
