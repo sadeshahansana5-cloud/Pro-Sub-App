@@ -1,0 +1,41 @@
+name: Build ProSub APK
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm install
+      - run: npx cap add android
+      - name: Launcher icon
+        continue-on-error: true
+        run: |
+          pip install cairosvg
+          python3 - <<'PY'
+          import cairosvg, shutil
+          base = 'android/app/src/main/res'
+          for d, s in {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}.items():
+              for n in ('ic_launcher', 'ic_launcher_round'):
+                  cairosvg.svg2png(url='icon.svg', write_to=f'{base}/mipmap-{d}/{n}.png', output_width=s, output_height=s)
+          shutil.rmtree(f'{base}/mipmap-anydpi-v26', ignore_errors=True)
+          PY
+      - run: npx cap sync android
+      - name: Build APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ProSub-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
