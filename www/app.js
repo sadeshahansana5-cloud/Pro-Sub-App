@@ -101,16 +101,30 @@ const VRULES=typeof LEX=='undefined'?[]:LEX.rules.map(([x,y])=>[new RegExp(x,'g'
 const LX=typeof LEX=='undefined'?[]:(LEX.places+'|'+LEX.names).split('|').map(p=>{const[k,v]=p.split('=');return[k,v,new RegExp('\\b'+k+'\\b','i')]});
 const terms=txt=>LX.filter(x=>x[2].test(txt)).map(x=>x[0]+'='+x[1]).join('; ');
 function spoken(t,s){return s.target!='Sinhala'||s.mode=='Formal'?t:[...SPK,...SPK2,...VRULES].reduce((x,[r,b])=>x.replace(r,b),t)}
-function flags(t,s){const o=[],q=QA(t,s.target);if(q)o.push(q);if(s.target=='Sinhala'&&[...SPK,...SPK2].some(([r])=>(r.lastIndex=0,r.test(t))))o.push('Literary words');return o}
+function flags(t,s,en){const o=[],q=QA(t,s.target,en);if(q)o.push(q);if(s.target=='Sinhala'&&[...SPK,...SPK2].some(([r])=>(r.lastIndex=0,r.test(t))))o.push('Literary words');return o}
 /* quality check: wrong script / untranslated foreign words */
-function QA(t,target){const x=t.replace(/<[^>]*>|\{[^}]*\}|\\N/g,' ');
- if(target=='Sinhala'&&/(?![\u0D80-\u0DFF])(?![A-Za-z\u00C0-\u024F])\p{L}/u.test(x))return'Wrong script';
- if(NONLAT.includes(target)&&/[A-Za-z]{4,}/.test(x.replace(/\b[A-Z]{2,}\b/g,' ')))return'Untranslated words';return''}
+const LAT=/[A-Za-z]/,SIN=/[\u0D80-\u0DFF]/;
+/* quality check: returns the first problem found in a translated line, or '' */
+function QA(t,target,en){const x=t.replace(/<[^>]*>|\{[^}]*\}|\\N/g,' ');if(!x.trim())return'Empty';if(/[\uFFFD□]/.test(x))return'Broken characters';
+ if(target=='Sinhala'){
+  if(/(?![\u0D80-\u0DFF])(?![A-Za-z\u00C0-\u024F])\p{L}/u.test(x))return'Wrong script';
+  if(x.split(/\s+/).some(w=>{const v=w.replace(/[A-Z]{2,}/g,'');return SIN.test(v)&&LAT.test(v)}))return'Mixed letters';
+  if(/(^|[\s(\["'])[\u0DCA-\u0DDF]|([\u0DCF-\u0DDF])\2|(.)\3{4,}/.test(x.replace(/[.\-–—…!?♪]/g,'')))return'Broken Sinhala letters'}
+ else if(!NONLAT.includes(target))return'';
+ const src=(en||'').toLowerCase(),w=(x.replace(/\b[A-Z]{2,}\b/g,' ').match(/[A-Za-z]{4,}/g)||[]).filter(k=>!(SIN.test(x)&&src.includes(k.toLowerCase())));
+ return w.length?'Untranslated words':''}
+/* acronyms (CEO, FBI) must stay in Latin capitals: spelled-out Sinhala versions are put back safely */
+const LET={A:'ඒ|එ',B:'බී|බි',C:'සී|සි',D:'ඩී|ඩි',E:'ඊ|ඉ',F:'එෆ්|එෆ',G:'ජී|ජි',H:'එච්|එච',I:'අයි|අයී',J:'ජේ|ජෙ',K:'කේ|කෙ',L:'එල්|එල',M:'එම්|එම',N:'එන්|එන',O:'ඕ|ඔ',P:'පී|පි',Q:'කියු|කියූ',R:'ආර්|ආර',S:'එස්|එස',T:'ටී|ටි',U:'යූ|යු',V:'වී|වි',W:'ඩබ්ලිව්|ඩබ්ලියු',X:'එක්ස්|එක්ස',Y:'වයි|වායි',Z:'සෙඩ්'};
+const ACR=new Set(['OK','MR','MS','MRS','DR','II','III','IV']);
+const acros=en=>[...new Set(((en||'').match(/\b(?:[A-Z]\.){2,}|\b[A-Z]{2,6}\b/g)||[]).map(x=>x.replace(/\./g,'')).filter(x=>/^[A-Z]{2,6}$/.test(x)&&!ACR.has(x)))];
+/* safe, meaning-neutral fixes only. Anything riskier is re-translated by the API instead. */
+function autofix(t,en,s){if(s.target=='Sinhala'){acros(en).forEach(k=>{if(new RegExp('(?<![A-Za-z])'+k+'(?![A-Za-z])').test(t.replace(/\./g,'')))return;t=t.replace(new RegExp([...k].map(c=>'(?:'+LET[c]+')').join('[\\s.\\-]*'),'g'),k)});t=spoken(t,s)}
+ return t.replace(/[\uFFFD\u200B\u00AD]/g,'').replace(/ {2,}/g,' ').replace(/ +\n/g,'\n').trim()}
 function sysPrompt(s){const L=s.target,sk=L=='Sinhala'?'MASTER PROMPT (highest priority, mandatory; it wins over anything below if they conflict):\n'+SKILLS.master+'\nTECHNICAL SKILL (supports the master prompt):\n'+SKILLS.sinhala:(SKILLS.langs[L]||'')+' '+SKILLS.generic.replace(/LANG/g,L);
  return `You are ProSub's Spoken-Language Subtitle Engine, a professional subtitle translator. Source: any language, auto-detected line by line (a file may mix languages). Translate EVERY foreign phrase too; leave only names and brands. Target: ${L}, written only in ${L}'s own script plus digits, punctuation and tags. Never output characters from any other writing system.
 ${sk}${typeof LEX!='undefined'&&L=='Sinhala'?'\n'+LEX.pos:''}
 ${SKILLS.modes[s.mode]||''}
-Keep formatting tags ({\\i1}, <i>, \\N), music marks ♪ and bracketed sound-effect labels intact (translate the words inside brackets). Keep the line breaks inside a line. Never merge, split, skip or invent lines: one output per input id. Silently fix obvious typos in the source. ${s.notes||''} ${PS.dict.length?'Always translate these names/terms exactly as given: '+PS.dict.map(d=>d.a+' => '+d.b).join('; ')+'.':''}`}
+Keep formatting tags ({\\i1}, <i>, \\N), music marks ♪ and bracketed sound-effect labels intact (translate the words inside brackets). Keep the line breaks inside a line. Keep acronyms (CEO, FBI, USB, TV) in Latin capitals, never spelled out in Sinhala letters, and never put a Latin letter inside a word written in another script. Never merge, split, skip or invent lines: one output per input id. Silently fix obvious typos in the source. ${s.notes||''} ${PS.dict.length?'Always translate these names/terms exactly as given: '+PS.dict.map(d=>d.a+' => '+d.b).join('; ')+'.':''}`}
 const SCH={type:'ARRAY',items:{type:'OBJECT',properties:{id:{type:'INTEGER'},t:{type:'STRING'}},required:['id','t']}};
 async function callJSON(sys,payload,model){
  const j=await gem(`models/${model}:generateContent`,{systemInstruction:{parts:[{text:sys}]},contents:[{role:'user',parts:[{text:JSON.stringify(payload)}]}],generationConfig:{responseMimeType:'application/json',responseSchema:SCH,temperature:.35}});
@@ -119,7 +133,7 @@ async function callJSON(sys,payload,model){
 /* engine 1: translate. Replies are matched by id, so a missing line can never break a batch */
 const translateBatch=(items,ctx,s)=>{const tm=terms(items.map(x=>x.t).join(' '));return callJSON(sysPrompt(s)+(tm?'\nFIXED SPELLINGS FOR THIS BATCH (use exactly): '+tm:'')+`\nInput JSON: {context:[earlier lines with their translations], lines:[{id,t}]}. Return a JSON array of {id,t} where t is the ${s.target} translation.`,{context:ctx,lines:items},s.model)};
 /* engine 2: separate spoken-language polish pass over the finished translation */
-const polishBatch=(items,s)=>{const tm=terms(items.map(x=>x.en+' '+x.t).join(' '));return callJSON(sysPrompt(s)+(tm?'\nFIXED SPELLINGS FOR THIS BATCH (use exactly): '+tm:'')+`\nTHIS IS THE POLISH PASS. Each input line is {id,en (original text, may already be ${s.target}),t (current translation),issues (problems found by automatic checks: fix these first)}. Check every word class: wrong or invented words, mistranslations against the original, typos, foreign-script characters, literary verb endings, stiff or textbook phrasing. Rewrite into natural everyday spoken ${s.target}; keep meaning, tone and tags. If a line is already natural return it unchanged. Return a JSON array of {id,t}.`,{lines:items},s.model)};
+const polishBatch=(items,s)=>{const tm=terms(items.map(x=>x.en+' '+x.t).join(' '));return callJSON(sysPrompt(s)+(tm?'\nFIXED SPELLINGS FOR THIS BATCH (use exactly): '+tm:'')+`\nTHIS IS THE POLISH PASS. Each input line is {id,en (original text, may already be ${s.target}),t (current translation),issues (problems found by automatic checks: fix these first)}. Check every word class: wrong or invented words, mistranslations against the original, typos, foreign-script characters, literary verb endings, stiff or textbook phrasing. Rewrite into natural everyday spoken ${s.target}; keep meaning, tone and tags. If a line is already natural return it unchanged. If a line only has glitches (stray Latin letters inside Sinhala words, wrong-script characters, broken vowel signs, acronyms spelled out in Sinhala), fix just those and keep the wording and meaning exactly; if en is empty there is no original, so never change the meaning. Return a JSON array of {id,t}.`,{lines:items},s.model)};
 addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('button,.btn');if(!b)return;const r=b.getBoundingClientRect(),s=document.createElement('span');s.className='rip';s.style.cssText=`left:${e.clientX-r.left}px;top:${e.clientY-r.top}px`;b.append(s);setTimeout(()=>s.remove(),700)});
 function countUp(el){const n=+el.textContent;if(!(n>0))return;const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/900);el.textContent=Math.round(n*(1-Math.pow(1-k,3)));k<1&&requestAnimationFrame(f)})(t0)}
 addEventListener('unhandledrejection',e=>toast('Error: '+((e.reason&&e.reason.message)||e.reason),'err'));addEventListener('error',e=>toast('Error: '+e.message,'err'));
