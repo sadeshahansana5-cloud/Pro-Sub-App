@@ -78,9 +78,32 @@ function buildSub(P,tr,dual,st){
  const hd=(P.head||(f=='vtt'?'WEBVTT':''))+(st&&f=='vtt'?'\n\nSTYLE\n::cue(.fx){color:'+PS.colors.fx+'}\n::cue(.mu){color:'+PS.colors.mu+'}\n::cue(.sp){color:'+PS.colors.sp+';font-weight:bold}':'');
  return(hd?hd+'\n\n':'')+P.cues.map((c,i)=>c.h+'\n'+T(i)).join('\n\n')+'\n'
 }
-async function download(name,text){const C=window.Capacitor;
- if(C&&C.isNativePlatform&&C.isNativePlatform()){try{const r=await C.Plugins.Filesystem.writeFile({path:name,data:text,directory:'CACHE',encoding:'utf8'});await C.Plugins.Share.share({title:name,url:r.uri,dialogTitle:'Save or share subtitle'})}catch(e){if(!/cancel/i.test(e.message||''))toast('Could not save: '+e.message,'err')}return}
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),999)}
+/* ---- every line is split into dialogue and non-dialogue parts (sound, music, names, notes...). The kind of each part is saved with the project. ---- */
+const SEG=/(\[[^\]]*\]|\([^)]*\)|♪[^♪\n]*♪?|^[-\s]*(?:[A-Z][A-Z0-9 .'#-]{1,24}|[\u0D80-\u0DFF ]{1,16}):)/gm;
+const KW=[['music',/music|song|singing|melody|instrumental|score|humming|chorus|theme/i],['comm',/on (the )?(phone|radio|tv|television|speaker|intercom|screen|video)|over the (phone|radio|speaker|intercom)|phone (rings|call)|voicemail|broadcast/i],['lang',/speaking|in (spanish|french|korean|japanese|chinese|german|italian|hindi|tamil|sinhala|arabic|russian)|language/i],['emotion',/laugh|cry|sob|sigh|gasp|scream|shout|yell|whisper|mutter|groan|moan|chuckl|giggl|sniff|growl|angr|sad|excited|nervous|sarcastic|softly|quietly|loudly|breath|panting|stammer|stutter|slurr|cough|clears throat/i],['sound',/door|knock|ring|bang|crash|gunshot|shot|explosion|thunder|rain|wind|engine|footstep|siren|bell|beep|buzz|glass|water|bark|click|thud|slam|creak|alarm|horn|crowd|applause|static|echo|noise|sound|screech|whoosh|boom/i],['action',/walk|enter|leave|open|close|nod|smile|sit|stand|run|turn|look|point|hug|kiss|hand|pick|put|throw|grab|push|pull|wave|dial|exit|stare|cheer/i]];
+function segType(p){if(/^[-\s]*(?:[A-Z][A-Z0-9 .'#-]{1,24}|[\u0D80-\u0DFF ]{1,16}):$/.test(p))return'speaker';if(p.includes('♪'))return'song';if(!/^[\[(]/.test(p))return'voice';for(const[k,r]of KW)if(r.test(p))return k;return'note'}
+const parts=t=>t.split(SEG).filter(x=>x!=='');
+const annOf=src=>parts(src).map(segType).filter(k=>k!='voice');
+const TYPES=[['speaker','Speaker names','Names'],['song','Song lyrics ♪','Sing'],['music','Music cues','Music'],['sound','Sound effects','Sound'],['action','Actions','Actions'],['emotion','Emotions and how it is said','Emotions'],['comm','Phone, radio, TV','Phone'],['lang','Language notes','Language'],['note','Meaning notes','Notes']];
+const fname=(base,sel)=>sel.size>=TYPES.length?base+' All Features':sel.size?base+' Voice And '+TYPES.filter(t=>sel.has(t[0])).map(t=>t[2]).join(' And '):base+' Voice Only';
+function renderLine(c,tr,ann,sel){const toks=parts(tr||c.t),sp=toks.filter(x=>segType(x)!='voice').length;let k=0;
+ return toks.map(p=>{const own=segType(p);if(own=='voice')return p;const ty=ann&&ann.length==sp?ann[k]:own;k++;return sel.has(ty)?p:''}).join('').replace(/^[-\s]+(?=\n|$)/gm,'').replace(/[ \t]{2,}/g,' ').replace(/^\s+|\s+$/g,'').replace(/\n{2,}/g,'\n')}
+function selSub(P,tr,sel,dual,st){const cues=[],t2=[],drop=new Set();P.cues.forEach((c,i)=>{const r=renderLine(c,tr[i],P.ann&&P.ann[i],sel);if(!r){if(c.n!=null)drop.add(c.n);return}cues.push(c);t2.push(r)});
+ let n=0;const P2={...P,cues:cues.map(c=>c.h&&/^\d+\n/.test(c.h)?{...c,h:c.h.replace(/^\d+/,++n)}:c)};if(P.lines)P2.lines=P.lines.map((l,k)=>drop.has(k)?'':l);return buildSub(P2,t2,dual,st)}
+/* Download saves into Download/ProSub Sinhala (or Documents if Android blocks that); Share opens the share sheet */
+async function saveOut(name,text,share){const C=window.Capacitor;
+ if(!(C&&C.isNativePlatform&&C.isNativePlatform())){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),999);return}
+ const F=C.Plugins.Filesystem;
+ if(share){try{const r=await F.writeFile({path:name,data:text,directory:'CACHE',encoding:'utf8'});await C.Plugins.Share.share({title:name,url:r.uri,dialogTitle:'Share subtitle'})}catch(e){if(!/cancel/i.test(e.message||''))toast('Could not share: '+e.message,'err')}return}
+ try{await F.requestPermissions()}catch{}
+ for(const[d,p]of[['EXTERNAL_STORAGE','Download/ProSub Sinhala/'],['DOCUMENTS','ProSub Sinhala/']]){try{await F.writeFile({path:p+name,data:text,directory:d,encoding:'utf8',recursive:true});toast('Saved in '+(d=='DOCUMENTS'?'Documents':'Download')+'/ProSub Sinhala','ok');return}catch{}}
+ toast('Could not save into a folder. Use Share instead.','err')}
+const download=(n,t,sh)=>saveOut(n,t,sh);
+function exportSheet(P,tr,name,dual,st){P.ann=P.ann||P.cues.map(c=>annOf(c.t));const sel=new Set(J('ps_sel',TYPES.map(t=>t[0]))),base=name.replace(/\.[^.]+$/,'');
+ const d=document.createElement('div');d.className='ksh';d.innerHTML=`<div class=kc><div class=kg></div><h2>Download or share</h2><p class=mu style="margin:2px 0 8px">Tick what to keep. Dialogue is always kept.</p>${TYPES.map(t=>`<label class=g><input type=checkbox data-k=${t[0]} ${sel.has(t[0])?'checked':''}><span>${t[1]}</span></label>`).join('')}<p id=xn style="margin:10px 0;font-weight:600;word-break:break-all"></p><div class=row2><button id=xd>Download</button><button id=xh class=ghost>Share</button><button id=xc class=ghost>Close</button></div></div>`;document.body.append(d);
+ const nm=()=>fname(base,sel)+'.'+P.fmt,upd=()=>{$('#xn',d).textContent=nm();localStorage.setItem('ps_sel',JSON.stringify([...sel]))};
+ $$('input',d).forEach(c=>c.onchange=()=>{c.checked?sel.add(c.dataset.k):sel.delete(c.dataset.k);upd()});upd();
+ $('#xd',d).onclick=()=>saveOut(nm(),selSub(P,tr,sel,dual,st),0);$('#xh',d).onclick=()=>saveOut(nm(),selSub(P,tr,sel,dual,st),1);$('#xc',d).onclick=()=>{d.classList.add('out');setTimeout(()=>d.remove(),300)}}
 const WL={l:null,async on(){try{WL.l=await navigator.wakeLock.request('screen')}catch{}},off(){try{WL.l&&WL.l.release()}catch{}WL.l=null}};
 addEventListener('contextmenu',e=>e.preventDefault());
 function keySheet(){return new Promise(res=>{const d=document.createElement('div');d.className='ksh';d.innerHTML=`<div class=kc><div class=kg></div><h2>Connect Gemini</h2><p class=mu style="margin:2px 0 10px">Paste your API key. It stays on this phone.</p><input id=kk type=password placeholder="AIza…" autocomplete=off><div class=row2><button id=ks>Save and test</button><button id=kx class=ghost>Not now</button></div><p id=km style="margin-top:8px"></p></div>`;document.body.append(d);
@@ -151,6 +174,7 @@ addEventListener('unhandledrejection',e=>toast('Error: '+((e.reason&&e.reason.me
  ['dictionary','Dictionary','<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11"/>'],
  ['settings','Settings','<path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M6 15v4"/>']];
  document.body.insertAdjacentHTML('afterbegin',`<nav><div class=logo><img src=favicon.svg alt="">ProSub</div>${N.map(([k,l,d])=>`<a href="${k=='index'?'./':k+'.html'}" class="${k==pg?'on':''}" aria-label="${l}"><svg viewBox="0 0 24 24" width=19 height=19 fill=none stroke=currentColor stroke-width=1.8 stroke-linecap=round stroke-linejoin=round>${d}</svg><em>${l}</em></a>`).join('')}</nav>`);
+ if(J('ps_q',{}).active&&!/translate/.test(location.pathname))document.body.insertAdjacentHTML('beforeend','<a class=qpill href=translate.html>Queue is waiting. Tap to continue</a>');
  const C=PS.colors;for(const k in C)document.documentElement.style.setProperty('--c'+k,C[k]);
  window.init&&init();$$('main>*').forEach((e,i)=>e.style.setProperty('--i',i));$$('.grid b').forEach(countUp)
 })();
