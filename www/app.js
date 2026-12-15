@@ -26,6 +26,27 @@ master:`ROLE: native Sri Lankan Sinhala conversational subtitle translator and D
 8 FINAL CHECK for every line before answering: (1) would an ordinary Sri Lankan really say this? (2) does it sound written? (3) are the words and sentence natural? (4) does it fit the character's emotion? (5) is the original meaning preserved? If it sounds written, rewrite it as natural spoken Sinhala.
 9 FINAL ORDER: this is not a Sinhala lesson but a real conversation. The lines must feel like Sri Lankan actors speaking naturally, not like a script or an AI. NATURAL SPOKEN SINHALA > LITERAL TRANSLATION. Correct meaning, natural spoken pattern and the character's emotion come first.
 OUTPUT RULE: return only the final translations in the required structure. No explanations, no notes.`,
+shots:`SPOKEN SINHALA EXAMPLES (English → natural spoken Sinhala; never write the bookish form shown after "not"):
+Where are you going? → ඔයා කොහෙද යන්නේ? (not ඔබ කොතැනට යන්නේද?)
+I don't know. → මං දන්නේ නෑ. (not මම නොදනිමි.)
+Don't do that. → එහෙම කරන්න එපා.
+What happened? → මොකද වුණේ?
+Please come in. → ඇතුලට එන්න. (not කරුණාකර ඇතුළට පැමිණෙන්න.)
+I'll call you later. → මං පස්සේ කතා කරන්නම්.
+Are you serious? → ඔයා ඇත්තටම කියන්නේ?
+Thank you so much. → හරිම ස්තූතියි.
+He's my boss. → එයා මගේ බොස්.
+Let's go! → යං!
+I can't believe it. → මට විශ්වාස කරන්නම බෑ.
+Why didn't you tell me? → ඇයි මට කිව්වේ නැත්තේ?
+The CEO is waiting for you. → CEO ඔයාව බලාගෙන ඉන්නවා.
+I have to go now. → මං දැන් යන්න ඕනේ.
+Mom, I'm hungry. → අම්මේ, මට බඩගිනියි.
+He said he'd come tomorrow. → එයා කිව්වා හෙට එනවා කියලා.
+Shut up! → කට වහගන්න!
+I'm so tired. → මට හරිම මහන්සියි.
+Did you eat? → කෑවද?
+I'm sorry, I was wrong. → සොරි, මට වැරදුණා.`,
 generic:`SPOKEN LANGUAGE SKILL for LANG: write the everyday colloquial register that native LANG speakers really use in conversation, not the written or textbook register. Match politeness level to the relationship between speakers, use natural particles, contractions and fillers, adapt idioms and humour, keep lines short (about 42 characters per line, 2 lines max), keep names consistent. Read each line as a native friend would say it; if it sounds like a book or news, rewrite it.`,
 langs:{Tamil:'Use spoken Tamil (பேச்சுத் தமிழ்: பண்ணுறேன், போறேன், இல்ல), not literary Tamil (செய்கிறேன்).',Hindi:'Use everyday Hindi (तुम/तू/आप by relationship; common English loanwords are fine), not Sanskritised Hindi.',Bengali:'Use colloquial Bengali (চলিত ভাষা: করছি, যাচ্ছি), not साधु ভাষা.',Urdu:'Use conversational Urdu, not literary or Persianised.',Japanese:'Pick plain, polite or rough speech from the relationship; keep sentence-final particles natural; drop pronouns when natural.',Korean:'Pick 반말 or 존댓말 by relationship and keep it consistent per pair of speakers.',Chinese:'Use natural spoken Mandarin (simplified), not formal written Chinese.',Arabic:'Use simple natural Arabic close to everyday speech, not stiff Modern Standard.',Spanish:'Use natural spoken Spanish; tú/usted by relationship.',French:'Use natural spoken French (tu/vous by relationship, casual contractions).',German:'Use natural spoken German (du/Sie by relationship).'},
 modes:{
@@ -49,15 +70,15 @@ const PS={
  get key(){return sessionStorage.getItem('ps_key')||localStorage.getItem('ps_key')||''},
  setKey(k,keep){sessionStorage.setItem('ps_key',k);keep?localStorage.setItem('ps_key',k):localStorage.removeItem('ps_key')},
  delKey(){sessionStorage.removeItem('ps_key');localStorage.removeItem('ps_key');localStorage.removeItem('ps_ok')},
- get set(){return{model:'gemini-2.5-flash',target:'Sinhala',mode:'Movies',batch:20,notes:'',...J('ps_set',{})}},
+ get set(){const o={model:'gemini-3.1-flash-lite',target:'Sinhala',mode:'Movies',batch:12,notes:'',...J('ps_set',{})};if(o.model=='gemini-2.5-flash')o.model='gemini-3.1-flash-lite';if(o.batch==20)o.batch=12;return o},
  saveSet(o){localStorage.setItem('ps_set',JSON.stringify({...this.set,...o}))},
- get colors(){return{fx:'#ffd84d',mu:'#c4b5fd',sp:'#7aa9ff',...(this.set.colors||{})}},
+ get colors(){return{fx:'#ffd84d',mu:'#ffd84d',sp:'#7aa9ff',...(this.set.colors||{})}},
  get dict(){return J('ps_dict',[])},
  get projects(){return J('ps_proj',[])},
  saveProj(p){const a=this.projects.filter(x=>x.id!==p.id);a.unshift(p);try{localStorage.setItem('ps_proj',JSON.stringify(a.slice(0,25)))}catch{toast('Browser storage is full. Delete old projects.','err')}},
  delProj(id){localStorage.setItem('ps_proj',JSON.stringify(this.projects.filter(x=>x.id!==id)))}
 };
-function toast(m,c=''){let t=$('#tt');if(!t){t=document.createElement('div');t.id='tt';document.body.append(t)}const e=document.createElement('div');e.className='t '+c;e.textContent=m;t.append(e);setTimeout(()=>e.remove(),4500)}
+function toast(m,c=''){if(c=='ok'&&navigator.vibrate)navigator.vibrate([12,40,12]);let t=$('#tt');if(!t){t=document.createElement('div');t.id='tt';document.body.append(t)}const e=document.createElement('div');e.className='t '+c;e.textContent=m;t.append(e);setTimeout(()=>e.remove(),4500)}
 function fill(sel,arr,v){$(sel).innerHTML=arr.map(a=>`<option${a==v?' selected':''}>${a}</option>`).join('')}
 function fx(t){return esc(t).replace(/\{[^}]*\}|&lt;\/?[a-z][^&]*&gt;/gi,m=>`<u class=tg>${m}</u>`).replace(/\[[^\]]*\]|\([^)]*\)/g,m=>`<i class=fx>${m}</i>`).replace(/♪[^♪\n]*♪?/g,m=>`<i class=mu2>${m}</i>`).replace(/^(?:[A-Z][A-Z .'-]{1,20}|[\u0D80-\u0DFF ]{1,16}):/gm,m=>`<b class=sp>${m}</b>`)}
 /* ---- subtitle parser: keeps timing/structure, only text is replaced ---- */
@@ -86,24 +107,37 @@ const parts=t=>t.split(SEG).filter(x=>x!=='');
 const annOf=src=>parts(src).map(segType).filter(k=>k!='voice');
 const TYPES=[['speaker','Speaker names','Names'],['song','Song lyrics ♪','Sing'],['music','Music cues','Music'],['sound','Sound effects','Sound'],['action','Actions','Actions'],['emotion','Emotions and how it is said','Emotions'],['comm','Phone, radio, TV','Phone'],['lang','Language notes','Language'],['note','Meaning notes','Notes']];
 const fname=(base,sel)=>sel.size>=TYPES.length?base+' All Features':sel.size?base+' Voice And '+TYPES.filter(t=>sel.has(t[0])).map(t=>t[2]).join(' And '):base+' Voice Only';
-function renderLine(c,tr,ann,sel){const toks=parts(tr||c.t),sp=toks.filter(x=>segType(x)!='voice').length;let k=0;
- return toks.map(p=>{const own=segType(p);if(own=='voice')return p;const ty=ann&&ann.length==sp?ann[k]:own;k++;return sel.has(ty)?p:''}).join('').replace(/^[-\s]+(?=\n|$)/gm,'').replace(/[ \t]{2,}/g,' ').replace(/^\s+|\s+$/g,'').replace(/\n{2,}/g,'\n')}
-function selSub(P,tr,sel,dual,st){const cues=[],t2=[],drop=new Set();P.cues.forEach((c,i)=>{const r=renderLine(c,tr[i],P.ann&&P.ann[i],sel);if(!r){if(c.n!=null)drop.add(c.n);return}cues.push(c);t2.push(r)});
- let n=0;const P2={...P,cues:cues.map(c=>c.h&&/^\d+\n/.test(c.h)?{...c,h:c.h.replace(/^\d+/,++n)}:c)};if(P.lines)P2.lines=P.lines.map((l,k)=>drop.has(k)?'':l);return buildSub(P2,t2,dual,st)}
+const PAL=C=>[C.sp,'#ff9f6b','#7ddc9a','#e58bff','#6fe0e0','#ff8fa3'];
+const pidx=s=>[...s.replace(/[^\p{L}]/gu,'')].reduce((x,c)=>x+c.codePointAt(0),0)%6;
+function segsFor(P,i,tr){const t=tr||P.cues[i].t,sg=P.seg&&P.seg[i];if(sg&&sg.map(x=>x.t).join('').trim()==t.trim())return sg;return parts(t).map(p=>({k:segType(p),t:p}))}
+function colPart(k,t,f,C){if(k=='voice'||f=='txt')return t;const m=/^(\s*)([\s\S]*?)(\s*)$/.exec(t),c=m[2];if(!c)return t;const sp=k=='speaker',mu=k=='song'||k=='music',ix=sp?pidx(c):0,col=sp?PAL(C)[ix]:mu?C.mu:C.fx,cl=sp?'s'+ix:mu?'mu':'fx';
+ return m[1]+(f=='srt'?`<font color="${col}">${sp?'<b>'+c+'</b>':'<i>'+c+'</i>'}</font>`:f=='vtt'?`<c.${cl}>${c}</c>`:`{\\c&H${bgr(col)}&\\${sp?'b1':'i1'}}${c}{\\r}`)+m[3]}
+function selSub(P,tr,sel,dual,st){const C=PS.colors,f=P.fmt=='ssa'?'ass':P.fmt,cues=[],t2=[],drop=new Set();
+ P.cues.forEach((c,i)=>{const r=segsFor(P,i,tr[i]).filter(q=>q.k=='voice'||sel.has(q.k)).map(q=>st?colPart(q.k,q.t,f,C):q.t).join('').replace(/^[-\s]+(?=\n|$)/gm,'').replace(/[ \t]{2,}/g,' ').replace(/^\s+|\s+$/g,'').replace(/\n{2,}/g,'\n');
+  if(!r){if(c.n!=null)drop.add(c.n);return}cues.push(c);t2.push(r)});
+ let n=0;const P2={...P,cues:cues.map(c=>c.h&&/^\d+\n/.test(c.h)?{...c,h:c.h.replace(/^\d+/,++n)}:c)};if(P.lines)P2.lines=P.lines.map((l,k)=>drop.has(k)?'':l);
+ if(st&&f=='vtt')P2.head=(P.head||'WEBVTT')+'\n\nSTYLE\n::cue(.fx){color:'+C.fx+'}\n::cue(.mu){color:'+C.mu+'}\n'+PAL(C).map((x,k)=>'::cue(.s'+k+'){color:'+x+';font-weight:bold}').join('\n');
+ return buildSub(P2,t2,dual,0)}
+/* in-app highlight of the parts the AI separated (never written into the saved subtitle file) */
+const KCLS={speaker:'k-sp',song:'k-so',music:'k-mu',sound:'k-sd',action:'k-ac',emotion:'k-em',comm:'k-co',lang:'k-la',note:'k-no'};
+function hl(P,i,tr){return segsFor(P,i,tr).map(q=>{const h=esc(q.t).replace(/\{[^}]*\}|&lt;\/?[a-z][^&]*&gt;/gi,m=>`<u class=tg>${m}</u>`).replace(/\\N/g,'<br>');return q.k=='voice'||!KCLS[q.k]?h:`<span class="kk ${KCLS[q.k]}">${h}</span>`}).join('')}
+async function qaddFiles(files,tg){const q=J('ps_q',{ids:[],done:[],active:0,cur:0,until:0});for(const f of files){const P=parseSub(await f.text(),f.name);if(!P.cues.length){toast(f.name+': no subtitle lines found','err');continue}
+ const tr=tg=='Sinhala'?P.cues.map(c=>SIN.test(c.t.replace(/<[^>]*>|\{[^}]*\}/g,''))?c.t:undefined):[],id=Date.now().toString(36)+Math.random().toString(36).slice(2,5);PS.saveProj({...P,id,name:f.name,tr,seg:[],size:f.size,target:tg,updated:Date.now()});q.ids.push(id)}
+ localStorage.setItem('ps_q',JSON.stringify(q));return q}
 /* Download saves into Download/ProSub Sinhala (or Documents if Android blocks that); Share opens the share sheet */
 async function saveOut(name,text,share){const C=window.Capacitor;
- if(!(C&&C.isNativePlatform&&C.isNativePlatform())){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),999);return}
+ if(!(C&&C.isNativePlatform&&C.isNativePlatform())){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),999);return'File downloaded'}
  const F=C.Plugins.Filesystem;
- if(share){try{const r=await F.writeFile({path:name,data:text,directory:'CACHE',encoding:'utf8'});await C.Plugins.Share.share({title:name,url:r.uri,dialogTitle:'Share subtitle'})}catch(e){if(!/cancel/i.test(e.message||''))toast('Could not share: '+e.message,'err')}return}
+ if(share){try{const r=await F.writeFile({path:name,data:text,directory:'CACHE',encoding:'utf8'});await C.Plugins.Share.share({title:name,url:r.uri,dialogTitle:'Share subtitle'});return'Shared'}catch(e){if(!/cancel/i.test(e.message||'')){toast('Could not share: '+e.message,'err');return'Could not share'}}return}
  try{await F.requestPermissions()}catch{}
- for(const[d,p]of[['EXTERNAL_STORAGE','Download/ProSub Sinhala/'],['DOCUMENTS','ProSub Sinhala/']]){try{await F.writeFile({path:p+name,data:text,directory:d,encoding:'utf8',recursive:true});toast('Saved in '+(d=='DOCUMENTS'?'Documents':'Download')+'/ProSub Sinhala','ok');return}catch{}}
- toast('Could not save into a folder. Use Share instead.','err')}
+ for(const[d,p]of[['EXTERNAL_STORAGE','Download/ProSub Sinhala/'],['DOCUMENTS','ProSub Sinhala/']]){try{await F.writeFile({path:p+name,data:text,directory:d,encoding:'utf8',recursive:true});const m='File saved: '+(d=='DOCUMENTS'?'Documents':'Download')+'/ProSub Sinhala/'+name;toast(m,'ok');return m}catch{}}
+ toast('Could not save into a folder. Use Share instead.','err');return'Could not save into a folder. Use Share instead.'}
 const download=(n,t,sh)=>saveOut(n,t,sh);
 function exportSheet(P,tr,name,dual,st){P.ann=P.ann||P.cues.map(c=>annOf(c.t));const sel=new Set(J('ps_sel',TYPES.map(t=>t[0]))),base=name.replace(/\.[^.]+$/,'');
- const d=document.createElement('div');d.className='ksh';d.innerHTML=`<div class=kc><div class=kg></div><h2>Download or share</h2><p class=mu style="margin:2px 0 8px">Tick what to keep. Dialogue is always kept.</p>${TYPES.map(t=>`<label class=g><input type=checkbox data-k=${t[0]} ${sel.has(t[0])?'checked':''}><span>${t[1]}</span></label>`).join('')}<p id=xn style="margin:10px 0;font-weight:600;word-break:break-all"></p><div class=row2><button id=xd>Download</button><button id=xh class=ghost>Share</button><button id=xc class=ghost>Close</button></div></div>`;document.body.append(d);
- const nm=()=>fname(base,sel)+'.'+P.fmt,upd=()=>{$('#xn',d).textContent=nm();localStorage.setItem('ps_sel',JSON.stringify([...sel]))};
- $$('input',d).forEach(c=>c.onchange=()=>{c.checked?sel.add(c.dataset.k):sel.delete(c.dataset.k);upd()});upd();
- $('#xd',d).onclick=()=>saveOut(nm(),selSub(P,tr,sel,dual,st),0);$('#xh',d).onclick=()=>saveOut(nm(),selSub(P,tr,sel,dual,st),1);$('#xc',d).onclick=()=>{d.classList.add('out');setTimeout(()=>d.remove(),300)}}
+ const d=document.createElement('div');d.className='ksh';d.innerHTML=`<div class=kc><div class=kg></div><h2>Download or share</h2><p class=mu style="margin:2px 0 8px">Tick what to keep. Dialogue is always kept.</p><div class=row2 style="margin:0 0 6px"><button class=ghost id=p0>Voice only</button><button class=ghost id=p1>Voice + Sing</button><button class=ghost id=p2>All</button></div>${TYPES.map(t=>`<label class=g><input type=checkbox data-k=${t[0]} ${sel.has(t[0])?'checked':''}><span>${t[1]}</span></label>`).join('')}<pre id=xp class=xp></pre><p id=xn style="margin:10px 0 4px;font-weight:600;word-break:break-all"></p><p id=xm class=ok style="margin:0 0 8px;font-size:12px;word-break:break-all"></p><div class=row2><button id=xd>Download</button><button id=xh class=ghost>Share</button><button id=xc class=ghost>Close</button></div></div>`;document.body.append(d);
+ const nm=()=>fname(base,sel)+'.'+P.fmt,upd=()=>{$('#xn',d).textContent=nm();$('#xp',d).textContent=selSub(P,tr,sel,dual,0).slice(0,380);localStorage.setItem('ps_sel',JSON.stringify([...sel]))};
+ $$('input',d).forEach(c=>c.onchange=()=>{c.checked?sel.add(c.dataset.k):sel.delete(c.dataset.k);upd()});const setSel=l=>{sel.clear();l.forEach(k=>sel.add(k));$$('input',d).forEach(c=>c.checked=sel.has(c.dataset.k));upd()};$('#p0',d).onclick=()=>setSel([]);$('#p1',d).onclick=()=>setSel(['song']);$('#p2',d).onclick=()=>setSel(TYPES.map(t=>t[0]));upd();
+ const run=async sh=>{$('#xm',d).textContent='Saving…';$('#xm',d).textContent=(await saveOut(nm(),selSub(P,tr,sel,dual,st),sh))||''};$('#xd',d).onclick=()=>run(0);$('#xh',d).onclick=()=>run(1);$('#xc',d).onclick=()=>{d.classList.add('out');setTimeout(()=>d.remove(),300)}}
 const WL={l:null,async on(){try{WL.l=await navigator.wakeLock.request('screen')}catch{}},off(){try{WL.l&&WL.l.release()}catch{}WL.l=null}};
 addEventListener('contextmenu',e=>e.preventDefault());
 function keySheet(){return new Promise(res=>{const d=document.createElement('div');d.className='ksh';d.innerHTML=`<div class=kc><div class=kg></div><h2>Connect Gemini</h2><p class=mu style="margin:2px 0 10px">Paste your API key. It stays on this phone.</p><input id=kk type=password placeholder="AIza…" autocomplete=off><div class=row2><button id=ks>Save and test</button><button id=kx class=ghost>Not now</button></div><p id=km style="margin-top:8px"></p></div>`;document.body.append(d);
@@ -141,23 +175,25 @@ const LET={A:'ඒ|එ',B:'බී|බි',C:'සී|සි',D:'ඩී|ඩි',E:'
 const ACR=new Set(['OK','MR','MS','MRS','DR','II','III','IV']);
 const acros=en=>[...new Set(((en||'').match(/\b(?:[A-Z]\.){2,}|\b[A-Z]{2,6}\b/g)||[]).map(x=>x.replace(/\./g,'')).filter(x=>/^[A-Z]{2,6}$/.test(x)&&!ACR.has(x)))];
 /* safe, meaning-neutral fixes only. Anything riskier is re-translated by the API instead. */
-function autofix(t,en,s){if(s.target=='Sinhala'){acros(en).forEach(k=>{if(new RegExp('(?<![A-Za-z])'+k+'(?![A-Za-z])').test(t.replace(/\./g,'')))return;t=t.replace(new RegExp([...k].map(c=>'(?:'+LET[c]+')').join('[\\s.\\-]*'),'g'),k)});t=spoken(t,s)}
- return t.replace(/[\uFFFD\u200B\u00AD]/g,'').replace(/ {2,}/g,' ').replace(/ +\n/g,'\n').trim()}
-function sysPrompt(s){const L=s.target,sk=L=='Sinhala'?'MASTER PROMPT (highest priority, mandatory; it wins over anything below if they conflict):\n'+SKILLS.master+'\nTECHNICAL SKILL (supports the master prompt):\n'+SKILLS.sinhala:(SKILLS.langs[L]||'')+' '+SKILLS.generic.replace(/LANG/g,L);
+function autofix(t,en,s,raw){if(s.target=='Sinhala'){acros(en).forEach(k=>{if(new RegExp('(?<![A-Za-z])'+k+'(?![A-Za-z])').test(t.replace(/\./g,'')))return;t=t.replace(new RegExp([...k].map(c=>'(?:'+LET[c]+')').join('[\\s.\\-]*'),'g'),k)});t=spoken(t,s)}
+ const x=t.replace(/[\uFFFD\u200B\u00AD]/g,'').replace(/ {2,}/g,' ').replace(/ +\n/g,'\n');return raw?x:x.trim()}
+function sysPrompt(s){const L=s.target,sk=L=='Sinhala'?'MASTER PROMPT (highest priority, mandatory; it wins over anything below if they conflict):\n'+SKILLS.master+'\nTECHNICAL SKILL (supports the master prompt):\n'+SKILLS.sinhala+'\n'+SKILLS.shots:(SKILLS.langs[L]||'')+' '+SKILLS.generic.replace(/LANG/g,L);
  return `You are ProSub's Spoken-Language Subtitle Engine, a professional subtitle translator. Source: any language, auto-detected line by line (a file may mix languages). Translate EVERY foreign phrase too; leave only names and brands. Target: ${L}, written only in ${L}'s own script plus digits, punctuation and tags. Never output characters from any other writing system.
 ${sk}${typeof LEX!='undefined'&&L=='Sinhala'?'\n'+LEX.pos:''}
 ${SKILLS.modes[s.mode]||''}
 Keep formatting tags ({\\i1}, <i>, \\N), music marks ♪ and bracketed sound-effect labels intact (translate the words inside brackets). Keep the line breaks inside a line. Keep acronyms (CEO, FBI, USB, TV) in Latin capitals, never spelled out in Sinhala letters, and never put a Latin letter inside a word written in another script. Never merge, split, skip or invent lines: one output per input id. Silently fix obvious typos in the source. ${s.notes||''} ${PS.dict.length?'Always translate these names/terms exactly as given: '+PS.dict.map(d=>d.a+' => '+d.b).join('; ')+'.':''}`}
-const SCH={type:'ARRAY',items:{type:'OBJECT',properties:{id:{type:'INTEGER'},t:{type:'STRING'}},required:['id','t']}};
+const KINDS=['voice','speaker','song','music','sound','action','emotion','comm','lang','note'];
+const SCH={type:'ARRAY',items:{type:'OBJECT',properties:{id:{type:'INTEGER'},t:{type:'STRING'},p:{type:'ARRAY',items:{type:'OBJECT',properties:{k:{type:'STRING',enum:KINDS},t:{type:'STRING'}},required:['k','t']}}},required:['id']}};
 async function callJSON(sys,payload,model){
- const j=await gem(`models/${model}:generateContent`,{systemInstruction:{parts:[{text:sys}]},contents:[{role:'user',parts:[{text:JSON.stringify(payload)}]}],generationConfig:{responseMimeType:'application/json',responseSchema:SCH,temperature:.35}});
+ const j=await gem(`models/${model}:generateContent`,{systemInstruction:{parts:[{text:sys}]},contents:[{role:'user',parts:[{text:JSON.stringify(payload)}]}],generationConfig:{responseMimeType:'application/json',responseSchema:SCH,temperature:.3}});
  let a;try{a=JSON.parse(j.candidates[0].content.parts.map(p=>p.text).join(''))}catch{throw Object.assign(new Error('Unreadable reply from Gemini'),{code:0})}
- const o={};(Array.isArray(a)?a:[]).forEach(x=>{if(x&&typeof x.t=='string'&&x.t.trim())o[x.id]=x.t});return o}
-/* engine 1: translate. Replies are matched by id, so a missing line can never break a batch */
-const translateBatch=(items,ctx,s)=>{const tm=terms(items.map(x=>x.t).join(' '));return callJSON(sysPrompt(s)+(tm?'\nFIXED SPELLINGS FOR THIS BATCH (use exactly): '+tm:'')+`\nInput JSON: {context:[earlier lines with their translations], lines:[{id,t}]}. Return a JSON array of {id,t} where t is the ${s.target} translation.`,{context:ctx,lines:items},s.model)};
-/* engine 2: separate spoken-language polish pass over the finished translation */
-const polishBatch=(items,s)=>{const tm=terms(items.map(x=>x.en+' '+x.t).join(' '));return callJSON(sysPrompt(s)+(tm?'\nFIXED SPELLINGS FOR THIS BATCH (use exactly): '+tm:'')+`\nTHIS IS THE POLISH PASS. Each input line is {id,en (original text, may already be ${s.target}),t (current translation),issues (problems found by automatic checks: fix these first)}. Check every word class: wrong or invented words, mistranslations against the original, typos, foreign-script characters, literary verb endings, stiff or textbook phrasing. Rewrite into natural everyday spoken ${s.target}; keep meaning, tone and tags. If a line is already natural return it unchanged. If a line only has glitches (stray Latin letters inside Sinhala words, wrong-script characters, broken vowel signs, acronyms spelled out in Sinhala), fix just those and keep the wording and meaning exactly; if en is empty there is no original, so never change the meaning. Return a JSON array of {id,t}.`,{lines:items},s.model)};
-addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('button,.btn');if(!b)return;const r=b.getBoundingClientRect(),s=document.createElement('span');s.className='rip';s.style.cssText=`left:${e.clientX-r.left}px;top:${e.clientY-r.top}px`;b.append(s);setTimeout(()=>s.remove(),700)});
+ const o={},sg={};(Array.isArray(a)?a:[]).forEach(x=>{if(!x)return;const p=Array.isArray(x.p)?x.p.filter(q=>q&&typeof q.t=='string'&&KINDS.includes(q.k)):[],t=p.length?p.map(q=>q.t).join(''):x.t;if(typeof t=='string'&&t.trim()){o[x.id]=t;if(p.length)sg[x.id]=p}});
+ Object.defineProperty(o,'seg',{value:sg});return o}
+/* engine: translate. The AI also cuts every line into typed parts (dialogue, speaker, sound, music...) and ProSub stores them. */
+const translateBatch=(items,ctx,s)=>{const tm=terms(items.map(x=>x.t).join(' '));return callJSON(sysPrompt(s)+(tm?'\nFIXED SPELLINGS FOR THIS BATCH (use exactly): '+tm:'')+`\nInput JSON: {context:[earlier lines with their translations], lines:[{id,t}]}. For every id return {id,p}. p is the ${s.target} translation cut into consecutive parts in reading order, each part {k,t}. k is voice for spoken dialogue, or one of: speaker (who is talking, written like "ඩීන්: " with its colon or dash), song (sung lyrics, keep ♪), music (a music cue such as [MUSIC PLAYING]), sound (a sound effect), action (what a person or the scene does), emotion (an emotion or how it is said, e.g. (laughs), (whispering)), comm (phone, radio, TV or intercom context), lang (a language note such as [SPEAKING SPANISH]), note (a meaning or context note). Keep brackets, ♪ and the colon of speaker labels inside the part text. Joining all part texts with nothing between them must give the whole translated line exactly, including spaces, line breaks and "- " dialogue dashes. Never put spoken dialogue inside a non-dialogue part.\nExample: source "DEAN: (laughs) Who is it?" gives p=[{k:"speaker",t:"ඩීන්: "},{k:"emotion",t:"(හිනාවෙයි) "},{k:"voice",t:"ඒ කවුද?"}].`,{context:ctx,lines:items},s.model)};
+/* engine: fix only the lines that were flagged (never used on lines that are fine) */
+const polishBatch=(items,s)=>{const tm=terms(items.map(x=>x.en+' '+x.t).join(' '));return callJSON(sysPrompt(s)+(tm?'\nFIXED SPELLINGS FOR THIS BATCH (use exactly): '+tm:'')+`\nTHIS IS A REPAIR PASS. Each input line is {id,en (original text, may be empty),t (current translation),issues (problems found by automatic checks)}. Fix only the listed problems (stray Latin letters inside words, wrong-script characters, broken vowel signs, acronyms spelled out in Sinhala, untranslated words) and keep the wording and meaning exactly; if en is empty never change the meaning. Return a JSON array of {id,t}.`,{lines:items},s.model)};
+addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('button,.btn');if(!b)return;navigator.vibrate&&navigator.vibrate(6);const r=b.getBoundingClientRect(),s=document.createElement('span');s.className='rip';s.style.cssText=`left:${e.clientX-r.left}px;top:${e.clientY-r.top}px`;b.append(s);setTimeout(()=>s.remove(),700)});
 function countUp(el){const n=+el.textContent;if(!(n>0))return;const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/900);el.textContent=Math.round(n*(1-Math.pow(1-k,3)));k<1&&requestAnimationFrame(f)})(t0)}
 addEventListener('unhandledrejection',e=>toast('Error: '+((e.reason&&e.reason.message)||e.reason),'err'));addEventListener('error',e=>toast('Error: '+e.message,'err'));
 /* ---- shell ---- */
