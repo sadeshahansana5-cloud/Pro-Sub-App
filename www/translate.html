@@ -8,7 +8,7 @@
 <div class=card><div style="display:flex;justify-content:space-between;align-items:end;margin-bottom:10px"><span class=pct id=pc>0%</span><span id=status class=mu></span></div><div class=bar id=br><i id=bi></i></div>
 <div class=sts id=sts></div><div class=row2><button id=go>Start translating</button><button id=pa class=ghost hidden>Pause</button><button id=ca class=bad hidden>Cancel</button><button id=rt class=ghost hidden>Retry failed</button><button id=cf class=ghost hidden>Check and fix</button></div><p id=lg class=mu style="margin-top:10px;font-size:13px"></p></div>
 <div class=card style="padding:10px"><div id=kl></div><label class=g style="border:0;margin:6px 0 0"><input type=checkbox id=hlt checked> Highlight the separated parts here in the app (the saved file only gets colours if you choose them)</label></div><div class=hd><span>Original</span><span id=th></span></div><div class=list id=ls></div>
-<div class=card style="margin-top:16px"><label style="display:flex;gap:8px;align-items:center"><input type=checkbox id=du style="width:auto"> Dual-language export (translation on top, original below)</label><label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type=checkbox id=st checked style="width:auto"> Player colours for sound effects, music and speaker names (SRT/VTT/ASS tags that show in VLC, MX Player, mpv and web players)</label><div class=row2><button id=dl class=ghost>Download or share</button><a class="btn ghost" id=ed href=editor.html>Edit lines</a></div><p class=mu id=dn style="margin-top:8px;font-size:13px"></p></div>
+<div class=card style="margin-top:16px"><label style="display:flex;gap:8px;align-items:center"><input type=checkbox id=du style="width:auto"> Dual-language export (translation on top, original below)</label><label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type=checkbox id=st checked style="width:auto"> Player colours for sound effects, music and speaker names (SRT/VTT/ASS tags that show in VLC, MX Player, mpv and web players)</label><div class=row2><button id=dl class=ghost>Download or share</button><a class="btn ghost" id=ed href=editor.html>Edit lines</a><a class="btn ghost" id=rw href=raw.html>Raw view</a></div><p class=mu id=dn style="margin-top:8px;font-size:13px"></p></div>
 </div></main>
 <script>
 const LPH=`<div id=lp hidden><div class=lpc><div class=lph><b id=lpt></b><button id=lpm class=ghost>Hide</button></div><div class=pct id=lpp>0%</div><div class=bar><i id=lpb></i></div><div class=sts id=lps></div><p id=lpg class=mu style="margin-top:8px;font-size:12px"></p><div id=lpf></div><div class=row2><button id=lpz class=ghost>Pause</button><button id=lpx class=bad>Stop</button></div></div></div><button id=lpill class=lpill hidden>0%</button>`;
@@ -23,7 +23,7 @@ const f=$('#f'),dz=$('#dz');f.onchange=()=>f.files[0]&&load(f.files[0]);dz.ondra
 dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');e.dataTransfer.files[0]&&load(e.dataTransfer.files[0])};
 const p=new URLSearchParams(location.search).get('p'),x=p&&PS.projects.find(q=>q.id==p);if(x){S.P=x;S.tr=x.tr;S.name=x.name;S.id=x.id;$('#tg').value=x.target;show(x.enc||'UTF-8')}
 document.body.insertAdjacentHTML('beforeend',LPH);$('#lpm').onclick=()=>{$('#lp').hidden=1;$('#lpill').hidden=!S.run};$('#lpill').onclick=()=>{$('#lp').hidden=0;$('#lpill').hidden=1};$('#lpz').onclick=()=>$('#pa').click();$('#lpx').onclick=()=>$('#ca').click();
-$('#of').onchange=pair;$('#go').onclick=run;$('#cf').onclick=checkAll;{const on=J('ps_hl',1);$('#hlt').checked=!!on;document.body.classList.toggle('nohl',!on);$('#hlt').onchange=()=>{localStorage.setItem('ps_hl',$('#hlt').checked?1:0);document.body.classList.toggle('nohl',!$('#hlt').checked)}}QS=J('ps_q',{ids:[],done:[],active:0,cur:0,until:0});$('#qf').onchange=qadd;$('#qs').onclick=qstart;$('#qx').onclick=qstop;qdraw();if(QS.active)setTimeout(qloop,600);$('#rt').onclick=run;$('#pa').onclick=()=>{S.pause=!S.pause;$('#pa').textContent=S.pause?'Resume':'Pause';stat()};$('#ca').onclick=()=>{S.cancel=1;S.pause=0};
+$('#of').onchange=pair;$('#go').onclick=run;$('#cf').onclick=checkAll;$('#kl').onclick=e=>{const c=e.target.closest('[data-f]');if(!c)return;S.f=S.f==c.dataset.f?'':c.dataset.f;legend()};{const on=J('ps_hl',1);$('#hlt').checked=!!on;document.body.classList.toggle('nohl',!on);$('#hlt').onchange=()=>{localStorage.setItem('ps_hl',$('#hlt').checked?1:0);document.body.classList.toggle('nohl',!$('#hlt').checked)}}QS=J('ps_q',{ids:[],done:[],active:0,cur:0,until:0});$('#qf').onchange=qadd;$('#qs').onclick=qstart;$('#qx').onclick=qstop;qdraw();if(QS.active)setTimeout(qloop,600);$('#rt').onclick=run;$('#pa').onclick=()=>{S.pause=!S.pause;$('#pa').textContent=S.pause?'Resume':'Pause';stat()};$('#ca').onclick=()=>{S.cancel=1;S.pause=0};
 $('#dl').onclick=()=>exportSheet(S.P,S.tr,S.name,$('#du').checked,$('#st').checked)}
 /* lines already written in Sinhala are kept, so a partly translated file simply continues */
 function pre(P){if($('#tg').value!='Sinhala')return;P.cues.forEach((c,i)=>{if(/[\u0D80-\u0DFF]/.test(c.t.replace(/<[^>]*>|\{[^}]*\}/g,'')))S.tr[i]=c.t});const n=S.tr.filter(Boolean).length;if(n)toast(n+' lines are already in Sinhala and were kept','ok')}
@@ -32,7 +32,7 @@ async function pair(e){const f=e.target.files[0];if(!f||!S.P)return toast('Choos
 async function load(file){const buf=await file.arrayBuffer();let t,enc='UTF-8';try{t=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch{t=new TextDecoder('windows-1252').decode(buf);enc='Windows-1252 (not UTF-8)'}
 const P=parseSub(t,file.name);if(!['srt','vtt','ass','ssa','txt'].includes(P.fmt)||!P.cues.length)return toast('No subtitle lines found. Check that this is an SRT, VTT, ASS, SSA or TXT file.','err');
 S={P,tr:[],run:0,pause:0,cancel:0,name:file.name,id:Date.now().toString(36),fail:new Set,sess:0,ts:0,cur:'–',tot:0,size:file.size};S.P.size=file.size;P.ann=P.cues.map(c=>annOf(c.t));pre(P);show(enc)}
-function show(enc){const P=S.P;$('#wk').hidden=0;$('#ed').href='editor.html?p='+S.id;$('#dz').hidden=1;$('#info').innerHTML=`<b>${esc(S.name)}</b><div class=mu>${P.fmt.toUpperCase()} · ${P.cues.length} lines · ${((P.size||0)/1024).toFixed(1)} KB · ${enc}</div>`;
+function show(enc){const P=S.P;$('#wk').hidden=0;$('#ed').href='editor.html?p='+S.id;$('#rw').href='raw.html?p='+S.id;$('#dz').hidden=1;$('#info').innerHTML=`<b>${esc(S.name)}</b><div class=mu>${P.fmt.toUpperCase()} · ${P.cues.length} lines · ${((P.size||0)/1024).toFixed(1)} KB · ${enc}</div>`;
 $('#ls').innerHTML=P.cues.map((c,i)=>`<div class="row${S.tr[i]?' done':''}" id=r${i}><b>${i+1}</b><p>${hl(P,i,null)}</p><p class=si>${S.tr[i]?hl(P,i,S.tr[i]):''}</p></div>`).join('');$('#th').textContent=$('#tg').value;$('#tg').onchange=()=>$('#th').textContent=$('#tg').value;stat();legend()}
 function stat(){const pm=S.mode=='polish'||S.mode=='verify',n=pm?S.ptot:S.P.cues.length,d=pm?S.pdone:S.tr.filter(Boolean).length,f=S.fail.size,rem=n-d,el=S.ts?(Date.now()-S.ts)/1000:0,sp=S.sess&&el?S.sess/el:0;
 $('#pc').textContent=Math.round(d/n*100)+'%';if(S.run&&$('#lp'))lpUpdate(d,n,el,sp,rem);$('#bi').style.width=d/n*100+'%';$('#br').classList.toggle('run',S.run&&!S.pause);
@@ -42,8 +42,9 @@ $('#go').hidden=S.run||d>0&&d<n&&!f?true:S.run;$('#go').textContent='Start trans
 $('#cf').hidden=S.run||!d;$('#dl').disabled=!d;$('#dn').textContent=!pm&&d&&d<n?`${rem} lines are not translated yet and will keep the original text in the download.`:''}
 function type(el,t,ix){el.textContent='';el.classList.add('fill');let k=0;const st=Math.max(1,Math.ceil(t.length/24)),iv=setInterval(()=>{k+=st;el.textContent=t.slice(0,k);if(k>=t.length){clearInterval(iv);el.classList.remove('fill');el.innerHTML=ix==null?fx(t):hl(S.P,ix,t)}},24)}
 function put(i,t,old){S.tr[i]=t;const ch=old!==undefined&&old!==t;$('#r'+i).className='row done'+(ch?' chg':'');type($('#r'+i+' .si'),t,i);const f=$('#f'+i+' .si');if(f){type(f,t,i);f.parentNode.classList.toggle('same',old!==undefined&&!ch)}}
-function legend(){if(!S.P||!$('#kl'))return;const n={};S.P.cues.forEach((c,i)=>segsFor(S.P,i,S.tr[i]).forEach(q=>{if(q.k!='voice')n[q.k]=(n[q.k]||0)+1}));$('#kl').innerHTML=TYPES.filter(x=>n[x[0]]).map(x=>`<span class="kk ${KCLS[x[0]]}">${x[1]} ${n[x[0]]}</span>`).join(' ')||'<span class=mu>No special parts found</span>'}
-function save(){legend();$('#ed').href='editor.html?p='+S.id;PS.saveProj({...S.P,id:S.id,name:S.name,tr:S.tr,target:$('#tg').value,updated:Date.now()})}
+function legend(){if(!S.P||!$('#kl'))return;const n={};S.P.cues.forEach((c,i)=>segsFor(S.P,i,S.tr[i]).forEach(q=>{if(q.k!='voice')n[q.k]=(n[q.k]||0)+1}));$('#kl').innerHTML=(S.f?`<span class="kk k-no on" data-f="${S.f}">Show all</span> `:'')+(TYPES.filter(x=>n[x[0]]).map(x=>`<span class="kk ${KCLS[x[0]]}${S.f==x[0]?' on':''}" data-f="${x[0]}">${x[1]} ${n[x[0]]}</span>`).join(' ')||'<span class=mu>No special parts found</span>');
+ S.P.cues.forEach((c,i)=>{const r=$('#r'+i);if(r)r.style.display=!S.f||segsFor(S.P,i,S.tr[i]).some(q=>q.k==S.f)?'':'none'})}
+function save(){legend();$('#ed').href='editor.html?p='+S.id;$('#rw').href='raw.html?p='+S.id;PS.saveProj({...S.P,id:S.id,name:S.name,tr:S.tr,target:$('#tg').value,updated:Date.now()})}
 async function run(){try{await go()}catch(e){S.run=0;S.mode='';lp(0);stat();$('#lg').innerHTML=`<span class=er>Error: ${esc(e.message||String(e))}</span>`;toast('Error: '+(e.message||e),'err')}}
 const cfg=()=>({...PS.set,target:$('#tg').value,mode:$('#md').value,notes:$('#nt').value});
 async function getModels(s){const m=[s.model];try{let ms=J('ps_models',[]);if(!ms.length){ms=await listModels();localStorage.setItem('ps_models',JSON.stringify(ms))}m.push(...ms.filter(x=>x!=s.model&&/flash/.test(x)&&!/tts|image|live|audio|embed|thinking/.test(x)).sort((x,y)=>/lite/.test(y)-/lite/.test(x)))}catch{}return m}
@@ -83,15 +84,15 @@ function qmove(i,d){const j=i+d;if(j<0||j>=QS.ids.length)return;[QS.ids[i],QS.id
 function qstart(){if(!QS.ids.some(x=>!QS.done.includes(x)))return toast('Add subtitle files first','err');QS.active=1;qsave();qdraw();qloop()}
 function qstop(){QS.active=0;qsave();S.cancel=1;S.pause=0;toast('Queue stopped. Progress is saved.');qdraw()}
 async function qwait(ms,txt){QS.until=Date.now()+ms;qsave();while(QS.active&&Date.now()<QS.until){$('#qm').textContent=txt+' '+hms(QS.until-Date.now());await sleep(1000)}QS.until=0;qsave();$('#qm').textContent=''}
-async function qloop(){if(S.run||qbusy)return;if(!PS.key&&!await keySheet()){QS.active=0;qsave();return qdraw()}qbusy=1;S.q=1;
+async function qloop(){if(S.run||qbusy)return;if(!PS.key&&!await keySheet()){QS.active=0;qsave();return qdraw()}qbusy=1;S.q=1;nbStart('Queue running');
  try{if(QS.until>Date.now())await qwait(QS.until-Date.now(),'Waiting. Continuing in');
   while(QS.active){const id=QS.ids.find(x=>!QS.done.includes(x));if(!id)break;const p=PS.projects.find(x=>x.id==id);if(!p){QS.done.push(id);continue}
    QS.cur=id;qsave();qdraw();S.P=p;S.tr=p.tr||[];S.name=p.name;S.id=p.id;S.fail=new Set;$('#tg').value=p.target||$('#tg').value;show('UTF-8');
    await go();if(!QS.active)break;
-   if(S.P.cues.length-S.tr.filter(Boolean).length){QS.msg='Stopped: '+$('#lg').textContent;QS.active=0;toast('Queue stopped on a problem. Check the message under the buttons.','err');break}
+   if(S.P.cues.length-S.tr.filter(Boolean).length){QS.msg='Stopped: '+$('#lg').textContent;QS.active=0;toast('Queue stopped on a problem. Check the message under the buttons.','err');nbNotify('Queue stopped','A problem needs your attention');break}
    QS.done.push(id);QS.cur=0;qsave();qdraw();
    if(QS.ids.some(x=>!QS.done.includes(x)))await qwait(3e5,'Next file in')}}
- finally{qbusy=0;S.q=0;if(QS.active&&!QS.ids.some(x=>!QS.done.includes(x))){QS.active=0;toast('Queue finished','ok')}qsave();qdraw()}}
+ finally{nbStop();qbusy=0;S.q=0;if(QS.active&&!QS.ids.some(x=>!QS.done.includes(x))){QS.active=0;toast('Queue finished','ok');nbNotify('Queue finished','All subtitle files are translated')}qsave();qdraw()}}
 function mkCall(models){const c={mi:0,stop:'',async run(f,s){let a=0;while(!S.cancel){try{return await f({...s,model:models[c.mi]})}catch(e){a++;const m=e.message||'',h=/retry in (?:(\d+)h)?(?:(\d+)m)?([\d.]+)s/i.exec(m),w=h?(+h[1]||0)*3600+(+h[2]||0)*60+ +h[3]:30;
  if(e.code==429){if(/per ?day/i.test(m)||w>120){if(c.mi<models.length-1){c.mi++;a=0;$('#lg').textContent=`Daily quota reached. Switching to ${models[c.mi]}…`;await sleep(800);continue}if(S.aw||S.q){await longWait(S.q?18e6:msToReset(),'Daily quota used up on every model. Continuing automatically in');if(S.cancel)return null;c.mi=0;a=0;continue}c.stop='Daily free quota is used up on every model for this key. Nothing was skipped and progress is saved. Press Resume later, or use a key with billing.';return null}
   $('#lg').textContent=`Rate limit. Waiting ${Math.ceil(w)}s…`;await sleep(Math.min(w,60)*1000+500);continue}
@@ -102,7 +103,7 @@ function fin(K,ok){if(K.stop){$('#lg').innerHTML=`<span class=er>${esc(K.stop)}<
 async function go(){
  if(!PS.key&&!await keySheet())return;
  const B=Math.min(40,Math.max(4,+$('#bs').value||12)),s=cfg(),C=S.P.cues;
- S.run=1;S.cancel=0;S.pause=0;S.fail=new Set;S.sess=0;S.ts=Date.now();$('#lg').textContent='';S.mode='';S.aw=$('#aw').checked;lp(1,'Phase 1 · Translating');
+ S.run=1;S.cancel=0;S.pause=0;S.fail=new Set;S.sess=0;S.ts=Date.now();$('#lg').textContent='';S.mode='';S.aw=$('#aw').checked;lp(1,'Phase 1 · Translating');if(!S.q)nbStart('Translating '+S.name);
  const K=mkCall(await getModels(s)),nb=Math.ceil(C.filter((_,i)=>!S.tr[i]).length/B),tick=setInterval(stat,500);let bn=0;
  while(!S.cancel&&!K.stop){
   /* strictly in order: always the FIRST untranslated lines */
@@ -124,6 +125,6 @@ async function go(){
   $('#lg').textContent='';save();stat()}
  clearInterval(tick);const all=S.tr.filter(Boolean).length==C.length;
  if(all&&!K.stop&&!S.cancel)await verifyPhase(s,K);
- S.run=0;S.mode='';S.cur='–';lp(0);save();stat();fin(K,all&&!K.stop&&!S.cancel&&'Finished')}
+ S.run=0;S.mode='';S.cur='–';lp(0);if(!S.q){nbStop();if(all&&!K.stop&&!S.cancel)nbNotify('Translation finished',S.name)}save();stat();fin(K,all&&!K.stop&&!S.cancel&&'Finished')}
 /* spoken polish over every translated line (also fixes projects translated earlier) */
 </script></html>

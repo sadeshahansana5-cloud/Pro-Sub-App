@@ -6,7 +6,7 @@
 <div class="card opts"><div><label>Project</label><select id=pj></select></div><div><label>Minimum quiet gap (seconds)</label><input id=mg type=number value=8 min=3></div><div><label>Saved templates</label><select id=ts></select></div></div>
 <div class=card><h2>Template</h2><div class=opts><div><label>Line 1 (big, accent colour)</label><input id=l1 value="YOUR CHANNEL NAME"></div><div><label>Line 2</label><input id=l2 value="Subtitles by ProSub"></div><div><label>Line 3</label><input id=l3 value="Join us for more films"></div><div><label>Accent colour</label><input type=color id=ac value="#ff9f1c"></div><div><label>Animation</label><select id=an><option value=fade>Fade<option value=slide>Slide up<option value=zoom>Zoom in<option value=type>Word by word</select></div><div><label>Position</label><select id=po><option value=2>Bottom<option value=5>Centre<option value=8>Top</select></div><div><label>Seconds on screen</label><input id=du type=number value=5 min=2 max=15></div></div>
 <div class=pv id=pv></div><div class=row2><button id=rp class=ghost>Replay preview</button><button id=sv class=ghost>Save template</button></div></div>
-<div class=card><h2>Quiet parts of this subtitle</h2><div id=gl></div><div class=row2><button id=ex>Export ASS with template</button></div><p class=mu style="margin-top:8px;font-size:11.5px">Exports an ASS file (it keeps animation and colours). Original lines keep their timing.</p></div></main>
+<div class=card><h2>Quiet parts of this subtitle</h2><div id=gl></div><div class=row2><button id=ex>Export ASS with template</button><button id=ex2 class=ghost>Export SRT with template</button></div><p class=mu style="margin-top:8px;font-size:11.5px">Exports an ASS file (it keeps animation and colours). Original lines keep their timing.</p></div></main>
 <script>
 let P,tm=[],gaps=[];
 const sec=s=>{const m=s.match(/(?:(\d+):)?(\d+):(\d+)[.,](\d+)/);return m?(+(m[1]||0))*3600+m[2]*60+ +m[3]+ +('0.'+m[4]):0};
@@ -17,7 +17,7 @@ function init(){const p=PS.projects;$('#pj').innerHTML=p.map(x=>`<option value=$
  $('#pj').onchange=load;$('#mg').oninput=scan;ids.forEach(i=>$('#'+i).oninput=prev);$('#rp').onclick=prev;tpl();
  $('#ts').onchange=()=>{const x=J('ps_tpl',[])[$('#ts').value];if(x){ids.forEach((i,k)=>$('#'+i).value=Object.values(x.t)[k]);prev()}};
  $('#sv').onclick=()=>{const l=J('ps_tpl',[]),t=T();l.unshift({n:t.a.slice(0,24)||'Template',t:{a:t.a,b:t.b,c:t.c,ac:t.ac,an:t.an,po:t.po,du:t.du}});localStorage.setItem('ps_tpl',JSON.stringify(l.slice(0,20)));tpl();toast('Template saved','ok')};
- $('#ex').onclick=exp;load();prev()}
+ $('#ex').onclick=exp;$('#ex2').onclick=exp2;load();prev()}
 function tpl(){$('#ts').innerHTML='<option value="">Choose…</option>'+J('ps_tpl',[]).map((x,i)=>`<option value=${i}>${esc(x.n)}</option>`).join('')}
 function load(){P=PS.projects.find(x=>x.id==$('#pj').value);tm=P?P.cues.map(span):[];scan()}
 function scan(){const g=+$('#mg').value||8;gaps=[];if(tm.length){if(tm[0][0]>=g)gaps.push({a:0,b:tm[0][0],n:'Start of film',on:1});for(let i=0;i<tm.length-1;i++){const a=tm[i][1],b=tm[i+1][0];if(b-a>=g)gaps.push({a,b,n:'After line '+(i+1),on:1})}}
@@ -34,5 +34,10 @@ function card(t,a,b){const d=Math.min(t.du,b-a-1);if(d<1)return'';const s=a+.5,L
 function toAss(P,tr,t,gp){let o=`[Script Info]\nScriptType: v4.00+\nPlayResX: 1280\nPlayResY: 720\nWrapStyle: 0\n\n[V4+ Styles]\nFormat: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding\nStyle: Default,Arial,46,&H00FFFFFF,&H000000FF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,2.5,1,2,40,40,36,1\nStyle: Tpl,Arial,46,&H00FFFFFF,&H000000FF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,2,2,40,40,36,1\n\n[Events]\nFormat: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text\n`;
  P.cues.forEach((c,i)=>{const[a,b]=tm[i];o+=`Dialogue: 0,${ts(a)},${ts(b)},Default,,0,0,0,,${sty((tr[i]||c.t).replace(/<[^>]*>/g,''),'ass').replace(/\n/g,'\\N')}\n`});
  gp.filter(g=>g.on).forEach(g=>o+=card(t,g.a,g.b));return o}
+const ts2=s=>{const f=n=>String(n).padStart(2,'0');return f(Math.floor(s/3600))+':'+f(Math.floor(s%3600/60))+':'+f(Math.floor(s%60))+','+String(Math.round(s%1*1000)).padStart(3,'0')};
+function toSrt(P,tr,t,gp){const ev=P.cues.map((c,i)=>[tm[i][0],tm[i][1],(tr[i]||c.t).replace(/\{[^}]*\}/g,'').replace(/\\N/g,'\n')]);
+ gp.filter(g=>g.on).forEach(g=>{const d=Math.min(t.du,g.b-g.a-1);if(d<1)return;const s=g.a+.5;ev.push([s,s+d,`{\\an${t.po}}<font color="${t.ac}"><b>${t.a}</b></font>\n${t.b}\n<font color="#d9d9d9">${t.c}</font>`])});
+ return ev.sort((x,y)=>x[0]-y[0]).map((e,i)=>`${i+1}\n${ts2(e[0])} --> ${ts2(e[1])}\n${e[2]}\n`).join('\n')}
+function exp2(){if(!P)return toast('Make a translation first','err');const n=gaps.filter(g=>g.on).length;if(!n)return toast('Select at least one quiet part','err');download(cleanName(P.name)+' template.srt',toSrt(P,P.tr||[],T(),gaps));toast(n+' template cards added (SRT has no animation)','ok')}
 function exp(){if(!P)return toast('Make a translation first','err');const n=gaps.filter(g=>g.on).length;if(!n)return toast('Select at least one quiet part','err');download(P.name.replace(/\.[^.]+$/,'')+'.template.ass',toAss(P,P.tr||[],T(),gaps));toast(n+' template cards added','ok')}
 </script></html>

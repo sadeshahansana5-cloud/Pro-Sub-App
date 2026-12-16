@@ -1,3 +1,4 @@
+const APP_VERSION='dev';
 /* Skill files: detailed instructions that are sent with every translation request */
 const SKILLS={
 sinhala:`SPOKEN SINHALA SKILL (follow strictly).
@@ -125,15 +126,15 @@ async function qaddFiles(files,tg){const q=J('ps_q',{ids:[],done:[],active:0,cur
  const tr=tg=='Sinhala'?P.cues.map(c=>SIN.test(c.t.replace(/<[^>]*>|\{[^}]*\}/g,''))?c.t:undefined):[],id=Date.now().toString(36)+Math.random().toString(36).slice(2,5);PS.saveProj({...P,id,name:f.name,tr,seg:[],size:f.size,target:tg,updated:Date.now()});q.ids.push(id)}
  localStorage.setItem('ps_q',JSON.stringify(q));return q}
 /* Download saves into Download/ProSub Sinhala (or Documents if Android blocks that); Share opens the share sheet */
-async function saveOut(name,text,share){const C=window.Capacitor;
- if(!(C&&C.isNativePlatform&&C.isNativePlatform())){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),999);return'File downloaded'}
+async function saveOut(name,text,share,bin){const C=window.Capacitor;
+ if(!(C&&C.isNativePlatform&&C.isNativePlatform())){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bin?Uint8Array.from(atob(text),c=>c.charCodeAt(0)):text],{type:bin?'application/zip':'text/plain;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),999);return'File downloaded'}
  const F=C.Plugins.Filesystem;
- if(share){try{const r=await F.writeFile({path:name,data:text,directory:'CACHE',encoding:'utf8'});await C.Plugins.Share.share({title:name,url:r.uri,dialogTitle:'Share subtitle'});return'Shared'}catch(e){if(!/cancel/i.test(e.message||'')){toast('Could not share: '+e.message,'err');return'Could not share'}}return}
+ if(share){try{const r=await F.writeFile({path:name,data:text,directory:'CACHE',...(bin?{}:{encoding:'utf8'})});await C.Plugins.Share.share({title:name,url:r.uri,dialogTitle:'Share subtitle'});return'Shared'}catch(e){if(!/cancel/i.test(e.message||'')){toast('Could not share: '+e.message,'err');return'Could not share'}}return}
  try{await F.requestPermissions()}catch{}
- for(const[d,p]of[['EXTERNAL_STORAGE','Download/ProSub Sinhala/'],['DOCUMENTS','ProSub Sinhala/']]){try{await F.writeFile({path:p+name,data:text,directory:d,encoding:'utf8',recursive:true});const m='File saved: '+(d=='DOCUMENTS'?'Documents':'Download')+'/ProSub Sinhala/'+name;toast(m,'ok');return m}catch{}}
+ for(const[d,p]of[['EXTERNAL_STORAGE','Download/ProSub Sinhala/'],['DOCUMENTS','ProSub Sinhala/']]){try{await F.writeFile({path:p+name,data:text,directory:d,...(bin?{}:{encoding:'utf8'}),recursive:true});const m='File saved: '+(d=='DOCUMENTS'?'Documents':'Download')+'/ProSub Sinhala/'+name;toast(m,'ok');return m}catch{}}
  toast('Could not save into a folder. Use Share instead.','err');return'Could not save into a folder. Use Share instead.'}
 const download=(n,t,sh)=>saveOut(n,t,sh);
-function exportSheet(P,tr,name,dual,st){P.ann=P.ann||P.cues.map(c=>annOf(c.t));const sel=new Set(J('ps_sel',TYPES.map(t=>t[0]))),base=name.replace(/\.[^.]+$/,'');
+function exportSheet(P,tr,name,dual,st){P.ann=P.ann||P.cues.map(c=>annOf(c.t));const sel=new Set(J('ps_sel',TYPES.map(t=>t[0]))),base=cleanName(name);
  const d=document.createElement('div');d.className='ksh';d.innerHTML=`<div class=kc><div class=kg></div><h2>Download or share</h2><p class=mu style="margin:2px 0 8px">Tick what to keep. Dialogue is always kept.</p><div class=row2 style="margin:0 0 6px"><button class=ghost id=p0>Voice only</button><button class=ghost id=p1>Voice + Sing</button><button class=ghost id=p2>All</button></div>${TYPES.map(t=>`<label class=g><input type=checkbox data-k=${t[0]} ${sel.has(t[0])?'checked':''}><span>${t[1]}</span></label>`).join('')}<pre id=xp class=xp></pre><p id=xn style="margin:10px 0 4px;font-weight:600;word-break:break-all"></p><p id=xm class=ok style="margin:0 0 8px;font-size:12px;word-break:break-all"></p><div class=row2><button id=xd>Download</button><button id=xh class=ghost>Share</button><button id=xc class=ghost>Close</button></div></div>`;document.body.append(d);
  const nm=()=>fname(base,sel)+'.'+P.fmt,upd=()=>{$('#xn',d).textContent=nm();$('#xp',d).textContent=selSub(P,tr,sel,dual,0).slice(0,380);localStorage.setItem('ps_sel',JSON.stringify([...sel]))};
  $$('input',d).forEach(c=>c.onchange=()=>{c.checked?sel.add(c.dataset.k):sel.delete(c.dataset.k);upd()});const setSel=l=>{sel.clear();l.forEach(k=>sel.add(k));$$('input',d).forEach(c=>c.checked=sel.has(c.dataset.k));upd()};$('#p0',d).onclick=()=>setSel([]);$('#p1',d).onclick=()=>setSel(['song']);$('#p2',d).onclick=()=>setSel(TYPES.map(t=>t[0]));upd();
@@ -146,7 +147,7 @@ function keySheet(){return new Promise(res=>{const d=document.createElement('div
 /* ---- Gemini (called straight from the browser with the user's own key) ---- */
 async function gem(path,body){
  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/'+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json','x-goog-api-key':PS.key},body:body&&JSON.stringify(body)});
- const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error?.message||r.statusText);e.code=r.status;throw e}return j
+ const j=await r.json().catch(()=>({}));if(body)useAdd((/models\/([^:]+):/.exec(path)||[])[1]||'?',r.status,j.usageMetadata);if(!r.ok){const e=new Error(j.error?.message||r.statusText);e.code=r.status;throw e}return j
 }
 async function listModels(){const j=await gem('models?pageSize=200');return j.models.filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/gemini/.test(m.name)).map(m=>m.name.slice(7))}
 const NONLAT=['Sinhala','Tamil','Hindi','Bengali','Urdu','Nepali','Japanese','Korean','Chinese','Thai','Arabic'];
@@ -196,9 +197,35 @@ const polishBatch=(items,s)=>{const tm=terms(items.map(x=>x.en+' '+x.t).join(' '
 addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('button,.btn');if(!b)return;navigator.vibrate&&navigator.vibrate(6);const r=b.getBoundingClientRect(),s=document.createElement('span');s.className='rip';s.style.cssText=`left:${e.clientX-r.left}px;top:${e.clientY-r.top}px`;b.append(s);setTimeout(()=>s.remove(),700)});
 function countUp(el){const n=+el.textContent;if(!(n>0))return;const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/900);el.textContent=Math.round(n*(1-Math.pow(1-k,3)));k<1&&requestAnimationFrame(f)})(t0)}
 addEventListener('unhandledrejection',e=>toast('Error: '+((e.reason&&e.reason.message)||e.reason),'err'));addEventListener('error',e=>toast('Error: '+e.message,'err'));
+/* ---- native extras (only present in the installed app) ---- */
+const NB=()=>{const C=window.Capacitor;return C&&C.isNativePlatform&&C.isNativePlatform()&&C.Plugins&&C.Plugins.ProSubNative};
+const nbStart=t=>{const n=NB();n&&n.startService({text:t}).catch(()=>{})},nbStop=()=>{const n=NB();n&&n.stopService().catch(()=>{})},nbNotify=(t,x)=>{const n=NB();n&&n.showDone({title:t,text:x}).catch(()=>{})};
+async function shareIntake(){const n=NB();if(!n)return;try{const r=await n.getShared(),all=r.files||[];if(!all.length)return;const fs=all.filter(f=>/\.(srt|ass|ssa|vtt|txt)$/i.test(f.name));if(!fs.length)return toast('ProSub opens .srt .ass .ssa .vtt and .txt files','err');
+ await qaddFiles(fs.map(f=>({name:f.name,size:f.text.length,text:async()=>f.text})),PS.set.target);toast(fs.length+' subtitle file(s) added to the queue','ok');if(window.draw)draw();else if(/translate/.test(location.pathname))location.reload();else location.href='./'}catch{}}
+/* ---- usage meter: counted on this phone, per Pacific day (the day Google resets quotas) ---- */
+const ptDay=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles'}).format(new Date());
+const ptMs=()=>{const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',hour:'numeric',minute:'numeric',second:'numeric',hourCycle:'h23'}).formatToParts(new Date()).reduce((o,x)=>(o[x.type]=+x.value,o),{});return((23-p.hour)*3600+(59-p.minute)*60+(60-p.second))*1000};
+const fmtHM=ms=>Math.floor(ms/36e5)+'h '+String(Math.floor(ms%36e5/6e4)).padStart(2,'0')+'m';
+function useAdd(model,st,um){let u=J('ps_use',{});if(u.day!=ptDay())u={day:ptDay(),m:{},ti:0,to:0,e429:0,err:0};u.m[model]=(u.m[model]||0)+1;if(st==429)u.e429++;else if(st>=400)u.err++;if(um){u.ti+=um.promptTokenCount||0;u.to+=um.candidatesTokenCount||0}localStorage.setItem('ps_use',JSON.stringify(u))}
+/* ---- clean file names, and a small ZIP writer (no libraries) ---- */
+const JUNK=/\b(2160p|1080p|720p|480p|4k|uhd|bluray|blu-ray|brrip|bdrip|webrip|web-dl|webdl|hdrip|hdtv|dvdrip|dvdscr|x264|x265|h264|h265|hevc|10bit|aac|ac3|dts|atmos|yify|yts|rarbg|ettv|amzn|nf|hmax|sinhala|sub|subs|subtitle|subtitles|eng|english|si)\b/gi;
+const cleanName=n=>{const b=n.replace(/\.[^.]+$/,'');return b.replace(/\[[^\]]*\]|\((?!(?:19|20)\d\d\))[^)]*\)/g,' ').replace(/[._]+/g,' ').replace(JUNK,' ').replace(/\s+-\s*$/,'').replace(/\s{2,}/g,' ').trim()||b};
+const CT=[...Array(256)].map((_,n)=>{let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;return c>>>0}),crc=u=>{let c=-1;for(const b of u)c=CT[(c^b)&255]^(c>>>8);return(c^-1)>>>0};
+const u16=v=>new Uint8Array([v&255,v>>8&255]),u32=v=>new Uint8Array([v&255,v>>8&255,v>>16&255,v>>24&255]);
+function mkZip(fs){const E=new TextEncoder(),out=[],cd=[];let off=0;
+ for(const f of fs){const nm=E.encode(f.name),c=crc(f.data),L=[u32(0x04034b50),u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),u32(c),u32(f.data.length),u32(f.data.length),u16(nm.length),u16(0),nm,f.data],ln=L.reduce((x,y)=>x+y.length,0);
+  out.push(...L);cd.push([u32(0x02014b50),u16(20),u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),u32(c),u32(f.data.length),u32(f.data.length),u16(nm.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(off),nm]);off+=ln}
+ const cs=cd.flat(),sz=cs.reduce((x,y)=>x+y.length,0);return new Blob([...out,...cs,u32(0x06054b50),u16(0),u16(0),u16(fs.length),u16(fs.length),u32(sz),u32(off),u16(0)],{type:'application/zip'})}
+/* ---- app lock: PIN (stored only as a hash) with optional fingerprint ---- */
+async function sha(s){return[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('prosub'+s)))].map(b=>b.toString(16).padStart(2,'0')).join('')}
+function lockGate(){if(!localStorage.ps_pin||sessionStorage.ps_ok)return;const L=+localStorage.ps_pinlen||4,bio0=localStorage.ps_bio=='1'&&NB();let v='';const d=document.createElement('div');d.className='lockv';
+ d.innerHTML=`<div class=lkc><img src=favicon.svg width=56 style="border-radius:15px" alt=""><h2>ProSub is locked</h2><div class=pd>${'<i></i>'.repeat(L)}</div><div class=pad>${[1,2,3,4,5,6,7,8,9,'Bio',0,'Del'].map(k=>k=='Bio'&&!bio0?'<span></span>':`<button class=ghost data-k=${k}>${k=='Bio'?'Scan':k=='Del'?'Back':k}</button>`).join('')}</div></div>`;document.body.append(d);
+ const dots=()=>$$('.pd i',d).forEach((x,k)=>x.classList.toggle('on',k<v.length)),ok=()=>{sessionStorage.ps_ok=1;d.classList.add('out');setTimeout(()=>d.remove(),350)},bio=async()=>{if(!bio0)return;try{const r=await NB().biometric();if(r.ok)ok()}catch{}};
+ d.onclick=async e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;if(k=='Bio')return bio();if(k=='Del')v=v.slice(0,-1);else if(v.length<L)v+=k;dots();if(v.length==L){if(await sha(v)==localStorage.ps_pin)ok();else{d.classList.add('bad');setTimeout(()=>d.classList.remove('bad'),450);v='';dots()}}};bio()}
 /* ---- shell ---- */
 (()=>{
  if(!localStorage.ps_welcomed&&!/welcome/.test(location.pathname)){location.replace('welcome.html');return}
+ lockGate();
  document.head.insertAdjacentHTML('beforeend','<link rel=icon href=favicon.svg><meta name=theme-color content="#04060c"><link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=Noto+Sans+Sinhala:wght@400;600&display=swap" rel=stylesheet>');
  const pg=location.pathname.split('/').pop().replace('.html','')||'index',N=[
  ['index','Dashboard','<path d="M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z"/>'],
@@ -212,5 +239,5 @@ addEventListener('unhandledrejection',e=>toast('Error: '+((e.reason&&e.reason.me
  document.body.insertAdjacentHTML('afterbegin',`<nav><div class=logo><img src=favicon.svg alt="">ProSub</div>${N.map(([k,l,d])=>`<a href="${k=='index'?'./':k+'.html'}" class="${k==pg?'on':''}" aria-label="${l}"><svg viewBox="0 0 24 24" width=19 height=19 fill=none stroke=currentColor stroke-width=1.8 stroke-linecap=round stroke-linejoin=round>${d}</svg><em>${l}</em></a>`).join('')}</nav>`);
  if(J('ps_q',{}).active&&!/translate/.test(location.pathname))document.body.insertAdjacentHTML('beforeend','<a class=qpill href=translate.html>Queue is waiting. Tap to continue</a>');
  const C=PS.colors;for(const k in C)document.documentElement.style.setProperty('--c'+k,C[k]);
- window.init&&init();$$('main>*').forEach((e,i)=>e.style.setProperty('--i',i));$$('.grid b').forEach(countUp)
+ window.init&&init();shareIntake();document.addEventListener('visibilitychange',()=>{if(!document.hidden)shareIntake()});$$('main>*').forEach((e,i)=>e.style.setProperty('--i',i));$$('.grid b').forEach(countUp)
 })();

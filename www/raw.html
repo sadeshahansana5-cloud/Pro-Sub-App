@@ -1,0 +1,14 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Raw · ProSub</title><link rel=stylesheet href=style.css><script src=lexicon.js defer></script><script src=app.js defer></script>
+<main><h1>Raw view</h1><p class=mu>The file as plain text, like in Notepad, with the special parts coloured. You can select and copy the text here.</p>
+<div class="card opts"><div><label>Project</label><select id=pj></select></div><div><label>Show</label><select id=md><option value=t>Translated<option value=o>Original</select></div><div><label>Parts</label><select id=pp><option value=all>Everything<option value=voice>Dialogue only</select></div></div>
+<div class=row2 style="margin:0 0 10px;align-items:center"><label class=g style="border:0;margin:0"><input type=checkbox id=ti checked> Numbers and timing</label><label class=g style="border:0;margin:0"><input type=checkbox id=tg checked> Tags and codes</label><label class=g style="border:0;margin:0"><input type=checkbox id=wr checked> Wrap lines</label><button id=cp class=ghost>Copy all</button></div>
+<div class=rawbox id=rw></div></main>
+<script>
+let L=[];
+function init(){L=PS.projects;$('#pj').innerHTML=L.map(x=>`<option value=${x.id}>${esc(x.name)}</option>`).join('')||'<option value="">No projects yet</option>';const q=new URLSearchParams(location.search).get('p');if(q)$('#pj').value=q;
+ ['pj','md','pp','ti','tg','wr'].forEach(i=>$('#'+i).onchange=draw);$('#cp').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText($('#rw').innerText).then(()=>toast('Copied','ok'),()=>toast('Could not copy','err'))};draw()}
+function draw(){const P=L.find(x=>x.id==$('#pj').value);if(!P){$('#rw').textContent='';return}
+ const sel=$('#pp').value=='all'?new Set(TYPES.map(t=>t[0])):new Set(),txt=selSub(P,$('#md').value=='t'?P.tr:[],sel,0,0),ti=$('#ti').checked,tg=$('#tg').checked;
+ $('#rw').classList.toggle('nw',!$('#wr').checked);
+ $('#rw').innerHTML=txt.split('\n').map(l=>{if(/^\d+$/.test(l))return ti?`<span class=ix>${l}</span>`:null;if(/-->/.test(l))return ti?`<span class=tmx>${esc(l)}</span>`:null;let h=fx(l);if(!tg)h=h.replace(/<u class=tg>[^<]*<\/u>/g,'');return h}).filter(l=>l!==null).join('\n')}
+</script></html>
