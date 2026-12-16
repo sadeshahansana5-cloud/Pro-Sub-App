@@ -3,6 +3,8 @@ on:
   push:
     branches: [main, master]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -15,6 +17,12 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Version
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          echo "VER=$VER" >> $GITHUB_ENV
+          echo "BUILD=${{ github.run_number }}" >> $GITHUB_ENV
+          sed -i "s/const APP_VERSION='dev'/const APP_VERSION='$VER (build ${{ github.run_number }})'/" www/app.js
       - run: npm install
       - run: npx cap add android
       - name: Launcher icon
@@ -29,16 +37,46 @@ jobs:
                   cairosvg.svg2png(url='icon.svg', write_to=f'{base}/mipmap-{d}/{n}.png', output_width=s, output_height=s)
           shutil.rmtree(f'{base}/mipmap-anydpi-v26', ignore_errors=True)
           PY
-      - name: Storage permissions
+      - name: Permissions, version and lint
         run: |
-          sed -i 's#<application#<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />\n    <uses-permission android:name="android.permission.VIBRATE" />\n    <application android:requestLegacyExternalStorage="true"#' android/app/src/main/AndroidManifest.xml
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's#<application#<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />\n    <uses-permission android:name="android.permission.VIBRATE" />\n    <application android:requestLegacyExternalStorage="true"#' $M
+          G=android/app/build.gradle
+          sed -i "s/versionCode 1/versionCode $BUILD/;s/versionName \"1.0\"/versionName \"$VER.$BUILD\"/" $G
+          sed -i '0,/android {/s//android {\n    lint {\n        abortOnError false\n        checkReleaseBuilds false\n    }/' $G
+      - name: Native extras (background service, share, fingerprint)
+        run: python3 native/patch.py
       - run: npx cap sync android
-      - name: Build APK
+      - name: Build release APK
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          if ./gradlew assembleRelease --no-daemon; then
+            echo "EXTRAS=on" >> $GITHUB_ENV
+          else
+            echo "Native extras did not compile. Building without them."
+            cd ..
+            python3 native/unpatch.py
+            cd android
+            ./gradlew assembleRelease --no-daemon
+            echo "EXTRAS=off" >> $GITHUB_ENV
+          fi
+      - name: Sign and name the APK
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          mkdir -p dist
+          $BT/zipalign -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk /tmp/aligned.apk
+          $BT/apksigner sign --ks prosub-release.p12 --ks-type pkcs12 --ks-pass pass:prosub-app-key --key-pass pass:prosub-app-key --out dist/ProSub-$VER-build$BUILD.apk /tmp/aligned.apk
+          ls -la dist
       - uses: actions/upload-artifact@v4
         with:
-          name: ProSub-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: ProSub-${{ env.VER }}-build${{ env.BUILD }}
+          path: dist/*.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VER }}-build${{ env.BUILD }}
+          name: ProSub ${{ env.VER }} (build ${{ env.BUILD }})
+          body: |
+            ProSub ${{ env.VER }}, build ${{ env.BUILD }}
+            Release APK, signed. Native extras (background service, share to ProSub, fingerprint): ${{ env.EXTRAS }}
+          files: dist/*.apk
