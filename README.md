@@ -1,4 +1,5 @@
 # ProSub app
-1. Create a GitHub repo and upload everything in this folder (keep the `.github` folder).
-2. Open the repo > Actions > "Build ProSub APK" > Run workflow (it also runs on every push).
-3. When it finishes, open the run and download the `ProSub-apk` artifact. Unzip it and install `app-debug.apk`.
+1. Upload everything in this folder to a GitHub repo (keep `.github`, `native` and `prosub-release.p12`).
+2. Repo > Actions > "Build ProSub APK" runs on every push (or press Run workflow).
+3. Get the APK from the run's Artifacts (a zip) or, as the plain APK file, from the Releases page.
+Change `version` in package.json to bump the app version. The build number is added automatically.
