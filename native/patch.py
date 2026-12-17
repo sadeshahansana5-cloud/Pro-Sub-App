@@ -32,7 +32,7 @@ for n in ('ProSubPlugin', 'ProSubService', 'Shared'):
 open(J + 'MainActivity.java', 'w').write(MAIN)
 m = open(M).read()
 perms = ''.join('<uses-permission android:name="android.permission.%s" />\n    ' % p for p in
-                ('FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_DATA_SYNC', 'POST_NOTIFICATIONS', 'USE_BIOMETRIC', 'WAKE_LOCK'))
+                ('FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_DATA_SYNC', 'POST_NOTIFICATIONS', 'USE_BIOMETRIC', 'WAKE_LOCK', 'REQUEST_INSTALL_PACKAGES'))
 filters = '''
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
@@ -43,6 +43,11 @@ filters = '''
                 <action android:name="android.intent.action.SEND_MULTIPLE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
