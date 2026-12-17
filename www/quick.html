@@ -1,0 +1,15 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Quick translate · ProSub</title><link rel=stylesheet href=style.css><script src=lexicon.js defer></script><script src=app.js defer></script>
+<main><h1>Quick translate</h1><p class=mu>Paste any sentence. You can also select text in another app and choose ProSub.</p>
+<div class=card><div class=opts><div><label>Language</label><select id=tg></select></div></div><label style="margin-top:10px">Text (one line per subtitle line)</label><textarea id=qi rows=5 style="-webkit-user-select:text;user-select:text"></textarea><div class=row2><button id=go>Translate</button><button id=pb class=ghost>Paste</button></div></div>
+<div id=qo></div></main>
+<script>
+function init(){fill('#tg',PS.langs,PS.set.target);if(localStorage.ps_quick){$('#qi').value=localStorage.ps_quick;localStorage.removeItem('ps_quick')}
+ $('#pb').onclick=async()=>{try{$('#qi').value=await navigator.clipboard.readText()}catch{toast('Could not read the clipboard','err')}};$('#go').onclick=run;if($('#qi').value.trim())run()}
+async function run(){const lines=$('#qi').value.split('\n').filter(x=>x.trim());if(!lines.length)return;if(!PS.key&&!await keySheet())return;
+ const s={...PS.set,target:$('#tg').value,mode:'Casual',nat:false,notes:''};$('#qo').innerHTML='<p class=mu>Translating…</p>';
+ for(let a=1;a<=3;a++){try{const r=await translateBatch(lines.map((t,i)=>({id:i+1,t})),[],s),out=lines.map((t,i)=>autofix(r[i+1]||'',t,s));
+   $('#qo').innerHTML=lines.map((t,i)=>`<div class=card><p class=mu>${esc(t)}</p><p class=si style="font-size:15px;margin-top:4px">${esc(out[i])||'–'}</p><div class=row2><button class=ghost data-c=${i}>Copy</button><button class=ghost data-l=${i}>Listen</button></div></div>`).join('');
+   $$('#qo [data-c]').forEach(b=>b.onclick=()=>navigator.clipboard.writeText(out[+b.dataset.c]).then(()=>toast('Copied','ok'),()=>toast('Could not copy','err')));
+   $$('#qo [data-l]').forEach(b=>b.onclick=()=>{if(!window.speechSynthesis)return toast('Speech is not available on this phone','err');const u=new SpeechSynthesisUtterance(out[+b.dataset.l]);u.lang='si-LK';speechSynthesis.cancel();speechSynthesis.speak(u)});return}
+  catch(e){if(a==3)$('#qo').innerHTML=`<p class=er>${esc(e.message)}</p>`;else await sleep(1500*a)}}}
+</script></html>

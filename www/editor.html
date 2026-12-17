@@ -2,6 +2,8 @@
 <main><h1>Subtitle editor</h1><p class=mu id=nm>No project yet. Translate a file first, or open one from Projects.</p>
 <div id=w hidden><div class="card opts"><div><label>Find</label><input id=fi></div><div><label>Replace with</label><input id=re></div><div><label>Show</label><select id=fl><option value=all>All lines<option value=bad>Problems only<option value=mod>Edited only</select></div></div>
 <div class=row2 style="margin:0 0 14px"><button id=rp class=ghost>Replace all</button><button id=un class=ghost>Undo</button><button id=rd class=ghost>Redo</button><button id=sa class=ghost>Save</button><button id=dl>Download</button><span id=sv class=mu style="align-self:center"></span></div>
+<details class=card><summary>Timing tools</summary><div class=opts style="margin-top:10px"><div><label>Shift all lines (seconds, - for earlier)</label><input id=tsv type=number step=.1 placeholder="e.g. 2.5"></div><div><label>FPS: from</label><input id=f1 type=number step=.001 value=23.976></div><div><label>FPS: to</label><input id=f2 type=number step=.001 value=25></div><div><label>Stretch: first line starts at</label><input id=s1 placeholder="1:05"></div><div><label>Stretch: last line starts at</label><input id=s2 placeholder="95:30"></div></div><div class=row2><button id=ts1 class=ghost>Apply shift</button><button id=fp class=ghost>Convert FPS</button><button id=st1 class=ghost>Stretch</button></div></details>
+<details class=card><summary>Versions</summary><div class=row2 style="margin:10px 0"><button id=vs class=ghost>Save a version now</button></div><div id=vl></div></details>
 <div class=hd><span>Original (timing is locked)</span><span>Translation</span></div><div class=list id=ls style="max-height:none"></div></div></main>
 <script>
 let P,tr,orig,id,name,tm=[],U=[],R=[],last=0,tmr;
@@ -13,12 +15,28 @@ P=x;tr=[...x.tr];orig=[...x.tr];id=x.id;name=x.name;tm=P.cues.map(span);$('#nm')
 $('#fi').oninput=$('#fl').onchange=draw;$('#ls').oninput=e=>{const i=+e.target.dataset.i;snap();tr[i]=e.target.value;$('#h'+i).innerHTML=hl(P,i,tr[i]);mark(i);sv()};
 $('#rp').onclick=()=>{const f=$('#fi').value;if(!f)return toast('Type the text to find first','err');const r=new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi');let n=0;snap(1);tr=tr.map(t=>t&&r.test(t)?(n++,t.replace(r,()=>$('#re').value)):t);toast(n+' lines changed',n?'ok':'');draw();sv()};
 $('#un').onclick=()=>{if(!U.length)return;R.push([...tr]);tr=U.pop();draw();sv()};$('#rd').onclick=()=>{if(!R.length)return;U.push([...tr]);tr=R.pop();draw();sv()};
-$('#sa').onclick=save;$('#dl').onclick=()=>exportSheet(P,tr,name,0,1);
+$('#sa').onclick=save;vdraw();$('#vs').onclick=()=>{ver('Saved by me');toast('Version saved','ok')};
+$('#ts1').onclick=()=>{const d=+$('#tsv').value;if(!d)return;tfix(t=>t+d,'Shift '+d+'s')};$('#fp').onclick=()=>{const a=+$('#f1').value,b=+$('#f2').value;if(!a||!b||a==b)return;tfix(t=>t*a/b,'FPS '+a+' to '+b)};
+$('#st1').onclick=()=>{const a=tm[0][0],b=tm[tm.length-1][0],na=pt($('#s1').value),nb=pt($('#s2').value);if(na==null||nb==null||b<=a)return toast('Enter times like 1:05 and 95:30','err');tfix(t=>na+(t-a)*(nb-na)/(b-a),'Stretch')};
+$('#ls').onclick=e=>{const b=e.target.closest('[data-a]');if(b)op(b.dataset.a,+b.dataset.i)};$('#dl').onclick=()=>exportSheet(P,tr,name,0,1);
 document.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key=='s'){e.preventDefault();save()}}}
+const pt=s=>{const m=/^(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)$/.exec(s.trim());return m?(+(m[1]||0))*3600+m[2]*60+ +m[3]:/^\d+(\.\d+)?$/.test(s.trim())?+s:null};
+function ver(label){const k='ps_ver_'+id,l=J(k,[]);l.unshift({t:Date.now(),n:label,tr:[...tr],cues:P.cues.map(c=>({...c}))});try{localStorage.setItem(k,JSON.stringify(l.slice(0,5)))}catch{toast('Not enough storage to keep this version','err')}vdraw()}
+function vdraw(){const l=J('ps_ver_'+id,[]);$('#vl').innerHTML=l.map((v,i)=>`<div class=pr><div>${esc(v.n)} <span class=mu>· ${new Date(v.t).toLocaleString()}</span></div><button class=ghost data-r=${i}>Restore</button><button class=bad data-x=${i}>Delete</button></div>`).join('')||'<p class=mu>No saved versions yet.</p>';
+ $$('#vl [data-r]').forEach(b=>b.onclick=()=>{const v=l[+b.dataset.r];ver('Before restore');P.cues=v.cues.map(c=>({...c}));tr=[...v.tr];orig=[...tr];tm=P.cues.map(span);save();draw();toast('Version restored','ok')});$$('#vl [data-x]').forEach(b=>b.onclick=()=>{l.splice(+b.dataset.x,1);localStorage.setItem('ps_ver_'+id,JSON.stringify(l));vdraw()})}
+function tfix(fn,label){ver(label);retime(P,fn);tm=P.cues.map(span);save();draw();toast(label+' applied','ok')}
+const splitText=t=>{const k=t.indexOf('\n');if(k>0)return[t.slice(0,k),t.slice(k+1)];const m=Math.floor(t.length/2),s=t.lastIndexOf(' ',m),n=s>0?s:t.indexOf(' ',m);return n>0?[t.slice(0,n),t.slice(n+1)]:[t,'']};
+function op(a,i){if(P.fmt=='ass'||P.fmt=='ssa')return toast('Splitting, merging and deleting work for SRT and VTT files','err');ver(a+' line '+(i+1));const c=P.cues[i];
+ const cut=n=>{P.cues.splice(n,1);tr.splice(n,1);orig.splice(n,1);tm.splice(n,1);if(P.seg)P.seg.splice(n,1);if(P.ann)P.ann.splice(n,1)};
+ if(a=='del')cut(i);
+ else if(a=='merge'){if(i>=P.cues.length-1)return;const d=P.cues[i+1];c.t=c.t+'\n'+d.t;tr[i]=(tr[i]||'')+(tr[i+1]?'\n'+tr[i+1]:'');setTime(c,tm[i][0],tm[i+1][1]);if(P.seg)P.seg[i]=undefined;cut(i+1)}
+ else if(a=='split'){const[x,y]=splitText(c.t),[p,q]=splitText(tr[i]||''),[s,e]=tm[i],r=x.length/Math.max(1,x.length+y.length),mid=s+(e-s)*r;const n={...c,t:y};setTime(c,s,mid);setTime(n,mid,e);c.t=x;P.cues.splice(i+1,0,n);tr[i]=p;tr.splice(i+1,0,q);orig.splice(i+1,0,q);tm.splice(i+1,0,[mid,e]);tm[i]=[s,mid];if(P.seg)P.seg.splice(i+1,0,undefined);if(P.seg)P.seg[i]=undefined;if(P.ann)P.ann.splice(i+1,0,[])}
+ else if(a=='add'){const e=tm[i][1],n={...c,t:''};setTime(n,e+.1,e+2.1);P.cues.splice(i+1,0,n);tr.splice(i+1,0,'');orig.splice(i+1,0,'');tm.splice(i+1,0,[e+.1,e+2.1]);if(P.seg)P.seg.splice(i+1,0,undefined);if(P.ann)P.ann.splice(i+1,0,[])}
+ save();draw()}
 function snap(f){if(f||Date.now()-last>800){U.push([...tr]);if(U.length>60)U.shift();R=[]}last=Date.now()}
 function save(){PS.saveProj({...P,id,name,tr,updated:Date.now()});$('#sv').textContent='Saved '+new Date().toLocaleTimeString()}
 function sv(){clearTimeout(tmr);$('#sv').textContent='Saving…';tmr=setTimeout(save,900)}
 function mark(i){const r=$('#e'+i),b=bad(i);r.className='row'+(b.length?' fail':'')+(tr[i]!=orig[i]?' mod':'');r.querySelector('.er').textContent=b.join(' · ')}
 function draw(){const f=$('#fi').value.toLowerCase(),m=$('#fl').value;$('#ls').innerHTML=P.cues.map((c,i)=>{const b=bad(i);if(m=='bad'&&!b.length||m=='mod'&&tr[i]==orig[i]||f&&!(c.t+(tr[i]||'')).toLowerCase().includes(f))return'';
-return`<div class="row${b.length?' fail':''}${tr[i]!=orig[i]?' mod':''}" id=e${i}><b>${i+1}</b><div><p class=mu style="font-size:12px">${tm[i][0].toFixed(2)}s → ${tm[i][1].toFixed(2)}s</p><p>${hl(P,i,null)}</p></div><div><textarea rows=2 data-i=${i}>${esc(tr[i]||'')}</textarea><p class=hp id=h${i}>${hl(P,i,tr[i]||'')}</p><p class=er style="font-size:12px">${b.join(' · ')}</p></div></div>`}).join('')||'<p class=mu style="padding:20px">No lines match.</p>'}
+return`<div class="row${b.length?' fail':''}${tr[i]!=orig[i]?' mod':''}" id=e${i}><b>${i+1}</b><div><p class=mu style="font-size:12px">${tm[i][0].toFixed(2)}s → ${tm[i][1].toFixed(2)}s</p><p>${hl(P,i,null)}</p></div><div><textarea rows=2 data-i=${i}>${esc(tr[i]||'')}</textarea><p class=hp id=h${i}>${hl(P,i,tr[i]||'')}</p><p class=er style="font-size:12px">${b.join(' · ')}</p><div class=ro><button class=ghost data-a=split data-i=${i}>Split</button><button class=ghost data-a=merge data-i=${i}>Merge next</button><button class=ghost data-a=add data-i=${i}>Add after</button><button class=bad data-a=del data-i=${i}>Delete</button></div></div></div>`}).join('')||'<p class=mu style="padding:20px">No lines match.</p>'}
 </script></html>

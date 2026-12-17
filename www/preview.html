@@ -1,22 +1,56 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Preview · ProSub</title><link rel=stylesheet href=style.css><script src=app.js defer></script>
-<main><h1>Video preview</h1><p class=mu>Check subtitles on your own video. Nothing is uploaded.</p>
-<div class="card opts"><div><label>Video file</label><input type=file id=vf accept="video/*"></div><div><label>Subtitle file (optional)</label><input type=file id=sf accept=".srt,.vtt,.ass,.ssa"></div><div><label>Or a ProSub project</label><select id=pj></select></div><div><label>Show</label><select id=sh><option value=t>Translated<option value=o>Original<option value=b>Both</select></div><div><label>Text size</label><input type=range id=zz min=8 max=44 value=18></div><div><label>Background</label><input type=range id=bg min=0 max=90 value=45></div><div><label>Position</label><select id=ps><option value=b>Bottom<option value=t>Top</select></div></div>
-<div class=vw id=vw><video id=v controls controlsList="nofullscreen" disablepictureinpicture playsinline></video><div class=ov id=ov></div></div>
-<div class=row2><button id=fs>Fullscreen with subtitles</button></div></main>
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Player · ProSub</title><link rel=stylesheet href=style.css><script src=lexicon.js defer></script><script src=app.js defer></script>
+<style>
+.vw{position:relative;background:#000;border-radius:16px;overflow:hidden;margin-bottom:12px}.vw video{width:100%;display:block;max-height:62vh;background:#000}
+.vw:fullscreen,.vw:-webkit-full-screen{border-radius:0;display:flex;align-items:center;margin:0}.vw:fullscreen video,.vw:-webkit-full-screen video{max-height:100vh;height:100vh}
+.ov{position:absolute;left:3%;right:3%;bottom:var(--pos,8%);text-align:center;touch-action:none;font-family:'ProSubSub','Noto Sans Sinhala',Sora,system-ui,sans-serif;line-height:1.32;color:var(--fg,#fff);font-weight:var(--fw,700);transition:margin .3s}.vw:not(.nc) .ov{margin-bottom:92px}
+.ov span{display:inline-block;padding:.04em .4em;border-radius:.28em;white-space:pre-wrap;animation:none}.ov .fx,.ov .mu2{font-style:normal}
+.ctl{position:absolute;left:0;right:0;bottom:0;padding:10px 12px 12px;background:linear-gradient(transparent,#000d);display:flex;flex-direction:column;gap:8px;transition:opacity .3s}.vw.nc .ctl{opacity:0;pointer-events:none}
+.ctl .r{display:flex;align-items:center;gap:8px}.ctl .c{justify-content:center;gap:14px}.ctl button{padding:8px 14px}.ctl .big{width:56px;height:56px;border-radius:50%;padding:0;font-size:12px}.ctl input[type=range]{flex:1;accent-color:#7aa9ff}.ctl select{width:auto;padding:6px 8px;background:#000a;color:#fff;border-color:#ffffff40}.ctl small{min-width:44px;text-align:center;color:#fff}
+#ll{max-height:44vh}.row.on{background:#2f6bff2a}
+</style>
+<main><h1>Player</h1><p class=mu>Your video with your subtitles, drawn the way a PC player draws them. Nothing is uploaded.</p>
+<div class="card opts"><div><label>Video file</label><input type=file id=vf accept="video/*"></div><div><label>Subtitle file (optional)</label><input type=file id=sf accept=".srt,.vtt,.ass,.ssa"></div><div><label>Or a ProSub project</label><select id=pj></select></div></div>
+<div class=vw id=vw><video id=v playsinline></video><div class=ov id=ov></div>
+<div class=ctl id=ctl><div class="r c"><button class=ghost id=b10>-10s</button><button class=big id=pp>Play</button><button class=ghost id=f10>+10s</button></div>
+<div class=r><small id=tc>0:00</small><input type=range id=sk min=0 max=1000 value=0><small id=td>0:00</small></div>
+<div class=r><select id=sp><option value=.5>0.5x<option value=.75>0.75x<option value=1 selected>1x<option value=1.25>1.25x<option value=1.5>1.5x<option value=2>2x</select><select id=sh><option value=t>Translated<option value=o>Original<option value=b>Both<option value=n>Off</select><label class=g style="border:0;margin:0;color:#fff"><input type=checkbox id=lo> Loop line</label><span style="flex:1"></span><button class=ghost id=fs>Full</button></div></div></div>
+<div class=card><h2>Subtitle style</h2><div class=opts><div><label>Size</label><input type=range id=z min=3 max=9 step=.1></div><div><label>Outline</label><input type=range id=ol min=0 max=4 step=.1></div><div><label>Shadow</label><input type=range id=shd min=0 max=6 step=.1></div><div><label>Box</label><input type=range id=bg min=0 max=90></div><div><label>Colour</label><input type=color id=fg></div></div><label class=g style="border:0"><input type=checkbox id=fw> Bold</label>
+<div class=row2><select id=ps style="max-width:190px"></select><button id=psv class=ghost>Save preset</button><button id=pdl class=bad>Delete</button><button id=prs class=ghost>Reset position</button></div><p class=mu style="font-size:11.5px;margin-top:6px">Drag the subtitle on the video to move it. Your own font goes in www/fonts/subtitle.ttf.</p></div>
+<div class=card><h2>Lines <span class=mu style="font-weight:400;font-size:12px">· tap a line to jump there</span></h2><div class=list id=ll></div></div></main>
 <script>
-const sec=s=>{const m=s.match(/(?:(\d+):)?(\d+):(\d+)[.,](\d+)/);return m?(+(m[1]||0))*3600+m[2]*60+ +m[3]+ +('0.'+m[4]):0};
-const span=c=>{if(c.pre){const f=c.pre.split(',');return[sec(f[1]),sec(f[2])]}const m=(c.h||'').match(/(\S+)\s*-->\s*(\S+)/);return m?[sec(m[1]),sec(m[2])]:[0,0]};
-let P,tm=[],k=-1,shown=-2;
-function init(){const p=PS.projects,v=$('#v'),ov=$('#ov'),vw=$('#vw');$('#pj').innerHTML=p.map(x=>`<option value=${x.id}>${esc(x.name)}</option>`).join('')||'<option value="">No projects yet</option>';
- const sel=()=>{P=p.find(x=>x.id==$('#pj').value);tm=P?P.cues.map(span):[];shown=-2};sel();$('#pj').onchange=sel;
- $('#vf').onchange=e=>{const f=e.target.files[0];if(f)v.src=URL.createObjectURL(f)};
- $('#sf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const Q=parseSub(await f.text(),f.name);if(!Q.cues.length)return toast('No subtitle lines found in that file','err');P={cues:Q.cues,tr:Q.cues.map(c=>c.t)};tm=Q.cues.map(span);shown=-2;toast(Q.cues.length+' lines loaded','ok')};
+let P,tm=[],k=-1,shown=-2,loopK=-1,hideT,dr=false;
+const D={z:5.2,ol:1.4,shd:2,bg:0,fg:'#ffffff',fw:1,pos:8};let ST={...D,...J('ps_sty_cur',{})};
+const T0=t=>{t=Math.max(0,t|0);const h=Math.floor(t/3600),m=Math.floor(t%3600/60);return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(t%60).padStart(2,'0')};
+function build(){$('#ll').innerHTML=P?P.cues.map((c,i)=>`<div class=row data-i=${i}><b>${i+1}</b><p>${hl(P,i,null)}</p><p class=si>${hl(P,i,P.tr[i]||'')}</p></div>`).join(''):''}
+function init(){const p=PS.projects,v=$('#v'),ov=$('#ov'),vw=$('#vw');
+ $('#pj').innerHTML='<option value="">None</option>'+p.map(x=>`<option value=${x.id}>${esc(x.name)}</option>`).join('');
+ const sel=()=>{P=p.find(x=>x.id==$('#pj').value);tm=P?P.cues.map(spanT):[];shown=-2;k=-1;build()};$('#pj').onchange=sel;
+ const q=new URLSearchParams(location.search).get('p');if(q&&p.find(x=>x.id==q))$('#pj').value=q;else if(p[0])$('#pj').value=p[0].id;sel();
+ $('#vf').onchange=e=>{const f=e.target.files[0];if(f){v.src=URL.createObjectURL(f);toast('Video loaded','ok')}};
+ $('#sf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const Q=parseSub(await f.text(),f.name);if(!Q.cues.length)return toast('No subtitle lines found in that file','err');P={...Q,tr:Q.cues.map(c=>c.t)};tm=Q.cues.map(spanT);shown=-2;k=-1;build();toast(Q.cues.length+' lines loaded','ok')};
+ const apply=()=>{const h=vw.clientHeight||360,o=ST.ol*h/360,sh=ST.shd*h/360,ts=[];ov.style.fontSize=(h*ST.z/100)+'px';ov.style.setProperty('--fg',ST.fg);ov.style.setProperty('--fw',ST.fw?800:500);ov.style.setProperty('--pos',ST.pos+'%');
+  if(o>0)for(let a=0;a<8;a++){const r=a*Math.PI/4;ts.push(`${(Math.cos(r)*o).toFixed(2)}px ${(Math.sin(r)*o).toFixed(2)}px 0 #000`)}if(sh>0)ts.push(`0 ${sh.toFixed(1)}px ${(sh*2).toFixed(1)}px #000b`);ov.style.textShadow=ts.join(',');shown=-2;localStorage.setItem('ps_sty_cur',JSON.stringify(ST))};
+ const load=()=>{$('#z').value=ST.z;$('#ol').value=ST.ol;$('#shd').value=ST.shd;$('#bg').value=ST.bg;$('#fg').value=ST.fg;$('#fw').checked=!!ST.fw;apply()};
+ ['z','ol','shd','bg'].forEach(i=>$('#'+i).oninput=()=>{ST[i]=+$('#'+i).value;apply()});$('#fg').oninput=()=>{ST.fg=$('#fg').value;apply()};$('#fw').onchange=()=>{ST.fw=$('#fw').checked?1:0;apply()};$('#prs').onclick=()=>{ST.pos=8;apply()};
+ const pl=()=>{$('#ps').innerHTML='<option value="">Presets</option>'+J('ps_sty',[]).map((x,i)=>`<option value=${i}>${esc(x.n)}</option>`).join('')};pl();
+ $('#ps').onchange=()=>{const x=J('ps_sty',[])[$('#ps').value];if(x){ST={...D,...x.s};load()}};
+ $('#psv').onclick=()=>{const l=J('ps_sty',[]);l.push({n:'Preset '+(l.length+1),s:{...ST}});localStorage.setItem('ps_sty',JSON.stringify(l));pl();toast('Preset saved','ok')};
+ $('#pdl').onclick=()=>{const l=J('ps_sty',[]),i=$('#ps').value;if(i==='')return;l.splice(+i,1);localStorage.setItem('ps_sty',JSON.stringify(l));pl()};
+ new ResizeObserver(apply).observe(vw);load();
+ ov.onpointerdown=e=>{dr=true;ov.setPointerCapture(e.pointerId)};ov.onpointermove=e=>{if(!dr)return;const r=vw.getBoundingClientRect();ST.pos=Math.min(88,Math.max(1,(r.bottom-e.clientY)/r.height*100-3));apply()};ov.onpointerup=()=>dr=false;
+ const hide=()=>{clearTimeout(hideT);hideT=setTimeout(()=>{if(!v.paused)vw.classList.add('nc')},3000)},show=()=>{vw.classList.remove('nc');hide()};
+ vw.onclick=e=>{if(e.target.closest('.ctl,.ov'))return;vw.classList.contains('nc')?show():vw.classList.add('nc')};vw.onpointermove=show;
+ $('#pp').onclick=()=>{v.paused?v.play():v.pause();show()};v.onplay=()=>{$('#pp').textContent='Pause';hide()};v.onpause=()=>{$('#pp').textContent='Play';show()};
+ $('#b10').onclick=()=>{v.currentTime-=10;show()};$('#f10').onclick=()=>{v.currentTime+=10;show()};$('#sp').onchange=()=>v.playbackRate=+$('#sp').value;
+ $('#sk').oninput=()=>{if(v.duration)v.currentTime=v.duration*$('#sk').value/1000;show()};$('#sh').onchange=()=>shown=-2;$('#lo').onchange=()=>{loopK=$('#lo').checked?k:-1};
  const fs=async()=>{const f=document.fullscreenElement||document.webkitFullscreenElement;if(f){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return}try{await(vw.requestFullscreen||vw.webkitRequestFullscreen).call(vw)}catch{}try{await screen.orientation.lock('landscape')}catch{}};
- document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)try{screen.orientation.unlock()}catch{}});
- $('#fs').onclick=fs;document.addEventListener('keydown',e=>{if(e.key=='f'&&!/INPUT|SELECT/.test(e.target.tagName))fs()});
- ['sh','zz','bg','ps'].forEach(i=>$('#'+i).oninput=()=>shown=-2);
- (function loop(){requestAnimationFrame(loop);if(!P)return;const t=v.currentTime;if(!(tm[k]&&t>=tm[k][0]&&t<=tm[k][1]))k=tm.findIndex(x=>t>=x[0]&&t<=x[1]);if(k==shown)return;shown=k;
-  ov.style.setProperty('--z',$('#zz').value);ov.style.top=ov.style.bottom='';ov.style[$('#ps').value=='t'?'top':'bottom']='7%';
-  if(k<0){ov.innerHTML='';return}const c=P.cues[k],m=$('#sh').value,tr=P.tr[k]||c.t,h=x=>fx(x).replace(/\\N/g,'<br>'),bg=`background:rgba(0,0,0,${$('#bg').value/100})`;
-  ov.innerHTML=(m=='o'?[c.t]:m=='t'?[tr]:[tr,c.t]).map((x,i)=>`<span style="${bg};${m=='b'&&i?'opacity:.75;font-size:.8em':''}">${h(x)}</span>`).join('<br>')})()}
+ $('#fs').onclick=fs;document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)try{screen.orientation.unlock()}catch{}});
+ $('#ll').onclick=e=>{const r=e.target.closest('.row');if(!r||!tm[+r.dataset.i])return;if($('#lo').checked)loopK=+r.dataset.i;v.currentTime=tm[+r.dataset.i][0]+.01;v.play()};
+ (function loop(){requestAnimationFrame(loop);const t=v.currentTime;if(v.duration){$('#sk').value=t/v.duration*1000;$('#tc').textContent=T0(t);$('#td').textContent=T0(v.duration)}
+  if(!P)return;if(loopK>=0&&tm[loopK]&&t>tm[loopK][1]){v.currentTime=tm[loopK][0];return}
+  if(!(tm[k]&&t>=tm[k][0]&&t<=tm[k][1])){const nk=tm.findIndex(x=>t>=x[0]&&t<=x[1]);if(nk!=k){k=nk;if($('#lo').checked&&loopK<0&&k>=0)loopK=k}}
+  if(k==shown)return;shown=k;$$('#ll .row.on').forEach(x=>x.classList.remove('on'));if(k<0||$('#sh').value=='n'){ov.innerHTML='';return}
+  const r=$('#ll [data-i="'+k+'"]');if(r){r.classList.add('on');const l=$('#ll');l.scrollTo({top:r.offsetTop-l.clientHeight/3,behavior:'smooth'})}
+  const m=$('#sh').value,bx=`background:rgba(0,0,0,${ST.bg/100})`,pt=[m=='o'?hl(P,k,null):hl(P,k,P.tr[k]||P.cues[k].t)];if(m=='b')pt.push(hl(P,k,null));
+  ov.innerHTML=pt.map((x,i)=>`<span style="${bx};${m=='b'&&i?'opacity:.8;font-size:.82em':''}">${x}</span>`).join('<br>')})()}
 </script></html>
