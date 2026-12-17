@@ -21,6 +21,7 @@ jobs:
         run: |
           VER=$(node -p "require('./package.json').version")
           echo "VER=$VER" >> $GITHUB_ENV
+          sed -i "s#const APP_REPO='dev'#const APP_REPO='${{ github.repository }}'#" www/app.js
           echo "BUILD=${{ github.run_number }}" >> $GITHUB_ENV
           sed -i "s/const APP_VERSION='dev'/const APP_VERSION='$VER (build ${{ github.run_number }})'/" www/app.js
       - run: npm install
