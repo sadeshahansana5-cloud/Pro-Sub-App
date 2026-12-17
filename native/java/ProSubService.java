@@ -43,10 +43,11 @@ public class ProSubService extends Service {
     public int onStartCommand(Intent i, int f, int id) {
         channels(this);
         String t = (i != null && i.getStringExtra("text") != null) ? i.getStringExtra("text") : "ProSub is working";
+        int dn = i != null ? i.getIntExtra("done", 0) : 0, tt = i != null ? i.getIntExtra("total", 0) : 0;
         Notification n = new NotificationCompat.Builder(this, RUN)
                 .setSmallIcon(android.R.drawable.stat_notify_sync)
                 .setContentTitle("ProSub").setContentText(t)
-                .setOngoing(true).setContentIntent(open(this)).build();
+                .setOngoing(true).setOnlyAlertOnce(true).setContentIntent(open(this)).setProgress(tt, dn, tt <= 0).build();
         if (Build.VERSION.SDK_INT >= 29) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
         else startForeground(1, n);
         return START_NOT_STICKY;

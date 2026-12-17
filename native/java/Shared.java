@@ -19,6 +19,12 @@ public class Shared {
     static void take(Context c, Intent i) {
         if (i == null || i.getAction() == null) return;
         String a = i.getAction();
+        if ("android.intent.action.PROCESS_TEXT".equals(a)) {
+            CharSequence pt = i.getCharSequenceExtra("android.intent.extra.PROCESS_TEXT");
+            if (pt != null) add("__quick__", pt.toString());
+            i.setAction(null);
+            return;
+        }
         ArrayList<Uri> us = new ArrayList<>();
         if (Intent.ACTION_SEND.equals(a)) {
             Uri u = (Uri) i.getParcelableExtra(Intent.EXTRA_STREAM);
