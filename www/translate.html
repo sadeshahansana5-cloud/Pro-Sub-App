@@ -40,7 +40,7 @@ S={P,tr:[],run:0,pause:0,cancel:0,name:file.name,id:Date.now().toString(36),fail
 function show(enc){const P=S.P;$('#wk').hidden=0;$('#ed').href='editor.html?p='+S.id;$('#rw').href='raw.html?p='+S.id;$('#dz').hidden=1;$('#info').innerHTML=`<b>${esc(S.name)}</b><div class=mu>${P.fmt.toUpperCase()} · ${P.cues.length} lines · ${((P.size||0)/1024).toFixed(1)} KB · ${enc}</div>`;
 $('#ls').innerHTML=P.cues.map((c,i)=>`<div class="row${S.tr[i]?' done':''}" id=r${i}><b>${i+1}</b><p>${hl(P,i,null)}</p><p class=si>${S.tr[i]?hl(P,i,S.tr[i]):''}</p></div>`).join('');$('#th').textContent=$('#tg').value;$('#tg').onchange=()=>$('#th').textContent=$('#tg').value;stat();legend()}
 function stat(){const pm=S.mode=='polish'||S.mode=='verify',n=pm?S.ptot:S.P.cues.length,d=pm?S.pdone:S.tr.filter(Boolean).length,f=S.fail.size,rem=n-d,el=S.ts?(Date.now()-S.ts)/1000:0,sp=S.sess&&el?S.sess/el:0;
-$('#pc').textContent=Math.round(d/n*100)+'%';if(S.run&&$('#lp'))lpUpdate(d,n,el,sp,rem);if(S.run)nbProg(d,n);$('#bi').style.width=d/n*100+'%';$('#br').classList.toggle('run',S.run&&!S.pause);
+$('#pc').textContent=Math.round(d/n*100)+'%';if(S.run&&$('#lp'))lpUpdate(d,n,el,sp,rem);if(S.run){nbProg(d,n);pollCmd()}$('#bi').style.width=d/n*100+'%';$('#br').classList.toggle('run',S.run&&!S.pause);
 $('#status').innerHTML=S.run?(S.pause?'Paused':(S.mode=='verify'?'Checking…':pm?'Polishing…':'Translating…')):d==n&&!f?'<span class=ok>Complete</span>':f?`<span class=er>${f} lines failed</span>`:d?'Stopped':'Ready';
 $('#sts').innerHTML=[[d,'Done'],[rem,'Remaining'],[mmss(el),'Elapsed'],[sp&&S.run?mmss(rem/sp):'–','Time left'],[sp?sp.toFixed(1)+'/s':'–','Speed'],[S.cur,'Batch'],[f,'Failed']].map(a=>`<div><b>${a[0]}</b><span>${a[1]}</span></div>`).join('');
 $('#go').hidden=S.run||d>0&&d<n&&!f?true:S.run;$('#go').textContent='Start translating';$('#pa').hidden=!S.run;$('#ca').hidden=!S.run;$('#rt').hidden=S.run||!(d>0&&d<n);$('#rt').textContent=f?'Retry failed':'Resume';
@@ -50,7 +50,8 @@ function put(i,t,old){S.tr[i]=t;const ch=old!==undefined&&old!==t;$('#r'+i).clas
 function legend(){if(!S.P||!$('#kl'))return;const n={};S.P.cues.forEach((c,i)=>segsFor(S.P,i,S.tr[i]).forEach(q=>{if(q.k!='voice')n[q.k]=(n[q.k]||0)+1}));const wk=S.P.nat?S.P.nat.filter(x=>x<=2).length:0;$('#kl').innerHTML=(S.f?`<span class="kk k-no on" data-f="${S.f}">Show all</span> `:'')+(TYPES.filter(x=>n[x[0]]).map(x=>`<span class="kk ${KCLS[x[0]]}${S.f==x[0]?' on':''}" data-f="${x[0]}">${x[1]} ${n[x[0]]}</span>`).join(' ')||'<span class=mu>No special parts found</span>')+(wk?` <span class="kk k-sd${S.f=='weak'?' on':''}" data-f="weak">Weak lines ${wk}</span>`:'');
  S.P.cues.forEach((c,i)=>{const r=$('#r'+i);if(r)r.style.display=!S.f||(S.f=='weak'?(S.P.nat&&S.P.nat[i]<=2):segsFor(S.P,i,S.tr[i]).some(q=>q.k==S.f))?'':'none'})}
 function save(){legend();$('#ed').href='editor.html?p='+S.id;$('#rw').href='raw.html?p='+S.id;PS.saveProj({...S.P,id:S.id,name:S.name,tr:S.tr,target:$('#tg').value,updated:Date.now()})}
-async function run(){try{await go()}catch(e){S.run=0;S.mode='';lp(0);stat();$('#lg').innerHTML=`<span class=er>Error: ${esc(e.message||String(e))}</span>`;toast('Error: '+(e.message||e),'err')}}
+async function run(){if(S.run||qbusy||!S.P)return;if(!PS.key&&!await keySheet())return;save();QS=J('ps_q',QS);QS.ids=[S.id,...QS.ids.filter(x=>x!=S.id)];QS.done=QS.done.filter(x=>x!=S.id);QS.only=S.id;QS.active=1;QS.until=0;qsave();qdraw();await qloop()}
+async function runOne(){try{await go()}catch(e){S.run=0;S.mode='';lp(0);stat();$('#lg').innerHTML=`<span class=er>Error: ${esc(e.message||String(e))}</span>`;toast('Error: '+(e.message||e),'err')}}
 const cfg=()=>({...PS.set,target:$('#tg').value,mode:$('#md').value,notes:$('#nt').value,genre:$('#gn').value,form:$('#fm').value,rough:$('#rg').value,toneOn:$('#to').checked,cens:$('#ce').checked,units:$('#un').checked,brands:$('#br').checked,nat:$('#na').checked});
 const prepOpts=()=>{const o={adClean:$('#ad').checked,rmBr:$('#rb').checked,rmSong:$('#rs2').checked,credit:$('#cr').value.trim()};PS.saveSet(o);return o};
 async function getModels(s){const m=[s.model];try{let ms=J('ps_models',[]);if(!ms.length){ms=await listModels();localStorage.setItem('ps_models',JSON.stringify(ms))}m.push(...ms.filter(x=>x!=s.model&&/flash/.test(x)&&!/tts|image|live|audio|embed|thinking/.test(x)).sort((x,y)=>/lite/.test(y)-/lite/.test(x)))}catch{}return m}
@@ -88,17 +89,18 @@ function qdraw(){const L=QS.ids.map(id=>PS.projects.find(p=>p.id==id)).filter(Bo
  $$('#ql [data-u]').forEach(b=>b.onclick=()=>qmove(+b.dataset.u,-1));$$('#ql [data-d]').forEach(b=>b.onclick=()=>qmove(+b.dataset.d,1));$$('#ql [data-r]').forEach(b=>b.onclick=()=>{QS.ids.splice(+b.dataset.r,1);qsave();qdraw()});$('#qx').hidden=!QS.active;$('#qs').hidden=!!QS.active}
 function qmove(i,d){const j=i+d;if(j<0||j>=QS.ids.length)return;[QS.ids[i],QS.ids[j]]=[QS.ids[j],QS.ids[i]];qsave();qdraw()}
 function qstart(){if(!QS.ids.some(x=>!QS.done.includes(x)))return toast('Add subtitle files first','err');QS.active=1;qsave();qdraw();qloop()}
-function qstop(){QS.active=0;qsave();S.cancel=1;S.pause=0;toast('Queue stopped. Progress is saved.');qdraw()}
+function qstop(){QS.active=0;QS.only=0;qsave();S.cancel=1;S.pause=0;toast('Queue stopped. Progress is saved.');qdraw()}
 async function qwait(ms,txt){QS.until=Date.now()+ms;qsave();while(QS.active&&Date.now()<QS.until){$('#qm').textContent=txt+' '+hms(QS.until-Date.now());await sleep(1000)}QS.until=0;qsave();$('#qm').textContent=''}
-async function qloop(){if(S.run||qbusy)return;if(!PS.key&&!await keySheet()){QS.active=0;qsave();return qdraw()}qbusy=1;S.q=1;nbStart('Queue running');
+async function qloop(){if(S.run||qbusy)return;if(!PS.key&&!await keySheet()){QS.active=0;qsave();return qdraw()}qbusy=1;S.q=1;ensureBgKey();nbStart('Queue running',0,0,true);
  try{await qgate();if(QS.until>Date.now())await qwait(QS.until-Date.now(),'Waiting. Continuing in');
-  while(QS.active){const id=QS.ids.find(x=>!QS.done.includes(x));if(!id)break;const p=PS.projects.find(x=>x.id==id);if(!p){QS.done.push(id);continue}
+  while(QS.active){const id=QS.only||QS.ids.find(x=>!QS.done.includes(x));if(!id)break;const p=PS.projects.find(x=>x.id==id);if(!p){QS.done.push(id);continue}
    QS.cur=id;qsave();qdraw();S.P=p;S.tr=p.tr||[];S.name=p.name;S.id=p.id;S.fail=new Set;$('#tg').value=p.target||$('#tg').value;show('UTF-8');
-   await go();if(!QS.active)break;
+   await runOne();if(!QS.active)break;
    if(S.P.cues.length-S.tr.filter(Boolean).length){QS.msg='Stopped: '+$('#lg').textContent;QS.active=0;toast('Queue stopped on a problem. Check the message under the buttons.','err');nbNotify('Queue stopped','A problem needs your attention');break}
-   QS.done.push(id);QS.cur=0;qsave();qdraw();
+   QS.done.push(id);QS.cur=0;qsave();qdraw();if(QS.only){QS.active=0;QS.only=0;qsave();qdraw();toast('Translation finished','ok');nbNotify('Translation finished',S.name);break}
    if(QS.ids.some(x=>!QS.done.includes(x)))await qwait(3e5,'Next file in')}}
  finally{nbStop();qbusy=0;S.q=0;if(QS.active&&!QS.ids.some(x=>!QS.done.includes(x))){QS.active=0;toast('Queue finished','ok');nbNotify('Queue finished','All subtitle files are translated')}qsave();qdraw()}}
+function pollCmd(){const n=NB();if(!n||Date.now()-(S._c||0)<2000)return;S._c=Date.now();n.getCmd().then(r=>{if(r.cmd=='stop')qstop();else if(r.cmd=='pause')$('#pa').click()}).catch(()=>{})}
 async function qgate(){while(QS.active){const w=[];if(QS.startAt&&Date.now()<QS.startAt)w.push('Starts in '+hms(QS.startAt-Date.now()));const cn=navigator.connection;if(QS.wifi&&cn&&cn.type&&cn.type!='wifi'&&cn.type!='ethernet')w.push('Waiting for Wi-Fi');if(QS.chg&&navigator.getBattery){const b=await navigator.getBattery();if(!b.charging)w.push('Waiting for the charger')}
  if(!w.length){if(QS.startAt){QS.startAt=0;qsave()}$('#qm').textContent='';return}$('#qm').textContent=w.join(' · ');await sleep(2000)}}
 function scanNames(){const C=S.P.cues,n={},lab={},SK=new Set('I The A An He She It We They You Mr Mrs Ms Dr Yes No Oh Hey Hi Well So But And Or If When What Why How Where Who This That These Those There Here Okay Now Then Thank Please Sorry Let Do Don Did Can Could Would Should Will My Your His Her Our Their Not Just Is Are Was Were Be Have Has Had Good Come Go Look Wait Stop Mom Dad'.split(' '));

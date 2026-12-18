@@ -1,15 +1,20 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Quick translate · ProSub</title><link rel=stylesheet href=style.css><script src=lexicon.js defer></script><script src=app.js defer></script>
 <main><h1>Quick translate</h1><p class=mu>Paste any sentence. You can also select text in another app and choose ProSub.</p>
 <div class=card><div class=opts><div><label>Language</label><select id=tg></select></div></div><label style="margin-top:10px">Text (one line per subtitle line)</label><textarea id=qi rows=5 style="-webkit-user-select:text;user-select:text"></textarea><div class=row2><button id=go>Translate</button><button id=pb class=ghost>Paste</button></div></div>
-<div id=qo></div></main>
+<div id=qo></div>
+<div class=card><h2>Listen to a translated subtitle</h2><p class=mu style="font-size:12px;margin-bottom:8px">Pick a project. Only the spoken lines are read, not [sounds] or names.</p><select id=lp></select><div class=row2><button id=pl>Play all</button><button id=sp class=bad>Stop</button></div><div class=list id=ll style="margin-top:10px;max-height:40vh"></div></div></main>
 <script>
 function init(){fill('#tg',PS.langs,PS.set.target);if(localStorage.ps_quick){$('#qi').value=localStorage.ps_quick;localStorage.removeItem('ps_quick')}
- $('#pb').onclick=async()=>{try{$('#qi').value=await navigator.clipboard.readText()}catch{toast('Could not read the clipboard','err')}};$('#go').onclick=run;if($('#qi').value.trim())run()}
+ $('#pb').onclick=async()=>{try{$('#qi').value=await navigator.clipboard.readText()}catch{toast('Could not read the clipboard','err')}};$('#go').onclick=run;const L=PS.projects;$('#lp').innerHTML=L.map(x=>`<option value=${x.id}>${esc(x.name)}</option>`).join('')||'<option value="">No projects yet</option>';$('#lp').onchange=lst;lst();$('#pl').onclick=()=>playAll(0);$('#sp').onclick=()=>{stopL=true;NB()&&NB().stopSpeak()};$('#ll').onclick=e=>{const r=e.target.closest('.row');if(r)playAll(+r.dataset.i)};if($('#qi').value.trim())run()}
+let stopL=false;const cur=()=>PS.projects.find(x=>x.id==$('#lp').value);
+function lst(){const P=cur();$('#ll').innerHTML=P?P.cues.map((c,i)=>`<div class=row data-i=${i}><b>${i+1}</b><p class=si>${hl(P,i,P.tr[i]||'')}</p></div>`).join(''):''}
+async function playAll(from){const P=cur();if(!P)return;stopL=false;for(let i=from;i<P.cues.length&&!stopL;i++){const t=segsFor(P,i,P.tr[i]).filter(q=>q.k=='voice').map(q=>q.t).join(' ').replace(/\\N|\n/g,' ').trim();if(!t)continue;$$('#ll .row.on').forEach(x=>x.classList.remove('on'));const r=$('#ll [data-i="'+i+'"]');if(r){r.classList.add('on');$('#ll').scrollTo({top:r.offsetTop-60,behavior:'smooth'})}
+  if(!await say(t))break;const n=NB();if(n){await sleep(300);while(!stopL&&(await n.ttsBusy()).busy)await sleep(150)}else await sleep(Math.max(1200,t.length*75))}}
 async function run(){const lines=$('#qi').value.split('\n').filter(x=>x.trim());if(!lines.length)return;if(!PS.key&&!await keySheet())return;
  const s={...PS.set,target:$('#tg').value,mode:'Casual',nat:false,notes:''};$('#qo').innerHTML='<p class=mu>Translating…</p>';
  for(let a=1;a<=3;a++){try{const r=await translateBatch(lines.map((t,i)=>({id:i+1,t})),[],s),out=lines.map((t,i)=>autofix(r[i+1]||'',t,s));
    $('#qo').innerHTML=lines.map((t,i)=>`<div class=card><p class=mu>${esc(t)}</p><p class=si style="font-size:15px;margin-top:4px">${esc(out[i])||'–'}</p><div class=row2><button class=ghost data-c=${i}>Copy</button><button class=ghost data-l=${i}>Listen</button></div></div>`).join('');
    $$('#qo [data-c]').forEach(b=>b.onclick=()=>navigator.clipboard.writeText(out[+b.dataset.c]).then(()=>toast('Copied','ok'),()=>toast('Could not copy','err')));
-   $$('#qo [data-l]').forEach(b=>b.onclick=()=>{if(!window.speechSynthesis)return toast('Speech is not available on this phone','err');const u=new SpeechSynthesisUtterance(out[+b.dataset.l]);u.lang='si-LK';speechSynthesis.cancel();speechSynthesis.speak(u)});return}
+   $$('#qo [data-l]').forEach(b=>b.onclick=()=>say(out[+b.dataset.l]));return}
   catch(e){if(a==3)$('#qo').innerHTML=`<p class=er>${esc(e.message)}</p>`;else await sleep(1500*a)}}}
 </script></html>

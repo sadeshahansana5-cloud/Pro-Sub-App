@@ -1,3 +1,4 @@
+@import url(fonts/font.css);
 @view-transition{navigation:auto}
 *{-webkit-tap-highlight-color:transparent}button,.btn,nav,nav a,label,.drop,.chip{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}input,textarea{-webkit-user-select:text;user-select:text}button:focus,a:focus{outline:0}
 ::view-transition-group(blob),::view-transition-group(nav){animation-duration:.5s;animation-timing-function:cubic-bezier(.3,1.35,.5,1)}
@@ -111,7 +112,6 @@ body.nohl .kk{background:none;color:inherit;font-weight:inherit}#kl{display:flex
 .pad{display:grid;grid-template-columns:repeat(3,76px);gap:12px}.pad button{height:62px;border-radius:50%;font-size:20px;padding:0}.lockv.bad .pd{animation:shk .45s}@keyframes shk{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
 .rawbox{background:#05070c;border:1px solid var(--ln);border-radius:14px;padding:10px;font:12px/1.55 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow:auto;max-height:68vh}.rawbox.nw{white-space:pre}.rawbox,.rawbox *{-webkit-user-select:text;user-select:text}.rawbox .ix{color:#5d6a90}.rawbox .tmx{color:#7aa9ff}
 
-@font-face{font-family:'ProSubSub';src:url(fonts/subtitle.woff2) format('woff2'),url(fonts/subtitle.ttf) format('truetype'),url(fonts/subtitle.otf) format('opentype');font-display:swap}
 summary{cursor:pointer;font-weight:600;list-style:none}summary::-webkit-details-marker{display:none}summary:after{content:"+";float:right;color:var(--mu)}details[open]>summary:after{content:"–"}
 .row.weak{box-shadow:inset 3px 0 #ff5d73}.ro button{padding:5px 11px;font-size:11px;margin:5px 5px 0 0}
 .upd{position:fixed;inset:0;z-index:250;display:grid;place-items:center;background:radial-gradient(60% 45% at 50% 30%,#2f6bff55,transparent),#04060cf2;backdrop-filter:blur(16px);animation:fi .4s;overflow:hidden}
