@@ -27,7 +27,7 @@ public class MainActivity extends BridgeActivity {
 '''
 for f in (M, G, J + 'MainActivity.java'):
     shutil.copy(f, f + '.orig')
-for n in ('ProSubPlugin', 'ProSubService', 'Shared'):
+for n in ('ProSubPlugin', 'ProSubService', 'Shared', 'CmdReceiver', 'InstallReceiver', 'UpdatedReceiver'):
     shutil.copy('native/java/%s.java' % n, J + n + '.java')
 open(J + 'MainActivity.java', 'w').write(MAIN)
 m = open(M).read()
@@ -58,9 +58,16 @@ filters = '''
                 <data android:mimeType="*/*" />
             </intent-filter>
         '''
+rcv = '''<receiver android:name=".CmdReceiver" android:exported="false" />
+    <receiver android:name=".InstallReceiver" android:exported="false" />
+    <receiver android:name=".UpdatedReceiver" android:exported="true">
+        <intent-filter><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter>
+    </receiver>
+    '''
+qry = '<queries><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>\n    '
 svc = '<service android:name=".ProSubService" android:exported="false" android:foregroundServiceType="dataSync" />\n    '
-m = m.replace('<application', perms + '<application', 1)
+m = m.replace('<application', perms + qry + '<application', 1)
 m = m.replace('</activity>', filters + '</activity>', 1)
-m = m.replace('</application>', svc + '</application>', 1)
+m = m.replace('</application>', svc + rcv + '</application>', 1)
 open(M, 'w').write(m)
 print('native extras added')
