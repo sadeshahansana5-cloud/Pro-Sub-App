@@ -17,13 +17,18 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - name: Version
+      - name: Version (automatic, no manual bump needed)
         run: |
-          VER=$(node -p "require('./package.json').version")
-          echo "VER=$VER" >> $GITHUB_ENV
-          sed -i "s#const APP_REPO='dev'#const APP_REPO='${{ github.repository }}'#" www/app.js
+          BASE=$(node -p "require('./package.json').version" | cut -d. -f1,2)
+          FULL="$BASE.${{ github.run_number }}"
+          echo "VER=$FULL" >> $GITHUB_ENV
           echo "BUILD=${{ github.run_number }}" >> $GITHUB_ENV
-          sed -i "s/const APP_VERSION='dev'/const APP_VERSION='$VER (build ${{ github.run_number }})'/" www/app.js
+          sed -i "s/const APP_VERSION='dev'/const APP_VERSION='$FULL'/" www/app.js
+          sed -i "s#const APP_REPO='dev'#const APP_REPO='${{ github.repository }}'#" www/app.js
+      - name: Subtitle font
+        run: |
+          python3 native/fonts.py
+          echo "FONT=$(python3 -c "import json;print(json.load(open('www/fonts/font.json')).get('used','none'))")" >> $GITHUB_ENV
       - run: npm install
       - run: npx cap add android
       - name: Launcher icon
@@ -43,9 +48,9 @@ jobs:
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's#<application#<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />\n    <uses-permission android:name="android.permission.VIBRATE" />\n    <application android:requestLegacyExternalStorage="true"#' $M
           G=android/app/build.gradle
-          sed -i "s/versionCode 1/versionCode $BUILD/;s/versionName \"1.0\"/versionName \"$VER.$BUILD\"/" $G
+          sed -i "s/versionCode 1/versionCode $BUILD/;s/versionName \"1.0\"/versionName \"$VER\"/" $G
           sed -i '0,/android {/s//android {\n    lint {\n        abortOnError false\n        checkReleaseBuilds false\n    }/' $G
-      - name: Native extras (background service, share, fingerprint)
+      - name: Native extras (background service, share, fingerprint, voice, in-app update)
         run: python3 native/patch.py
       - run: npx cap sync android
       - name: Build release APK
@@ -67,17 +72,18 @@ jobs:
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           mkdir -p dist
           $BT/zipalign -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk /tmp/aligned.apk
-          $BT/apksigner sign --ks prosub-release.p12 --ks-type pkcs12 --ks-pass pass:prosub-app-key --key-pass pass:prosub-app-key --out dist/ProSub-$VER-build$BUILD.apk /tmp/aligned.apk
+          $BT/apksigner sign --ks prosub-release.p12 --ks-type pkcs12 --ks-pass pass:prosub-app-key --key-pass pass:prosub-app-key --out dist/ProSub-$VER.apk /tmp/aligned.apk
           ls -la dist
       - uses: actions/upload-artifact@v4
         with:
-          name: ProSub-${{ env.VER }}-build${{ env.BUILD }}
+          name: ProSub-${{ env.VER }}
           path: dist/*.apk
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ env.VER }}-build${{ env.BUILD }}
-          name: ProSub ${{ env.VER }} (build ${{ env.BUILD }})
+          tag_name: v${{ env.VER }}
+          name: ProSub ${{ env.VER }}
           body: |
-            ProSub ${{ env.VER }}, build ${{ env.BUILD }}
-            Release APK, signed. Native extras (background service, share to ProSub, fingerprint): ${{ env.EXTRAS }}
+            ProSub ${{ env.VER }} (build ${{ env.BUILD }})
+            Native extras (background work, share to ProSub, fingerprint, voice, in-app update): ${{ env.EXTRAS }}
+            Subtitle font: ${{ env.FONT }}
           files: dist/*.apk
